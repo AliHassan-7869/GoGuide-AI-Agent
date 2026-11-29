@@ -26,6 +26,7 @@ import EmptyState from "../../Components/ui/EmptyState";
 import FadeInView from "../../Components/ui/FadeInView";
 import { Skeleton } from "../../Components/ui/Skeleton";
 import QuotaBadge from "../../Components/ui/QuotaBadge";
+import DatePickerModal, { formatIsoToShortDate } from "../../Components/ui/DatePickerModal";
 import AccountLinkModal from "../../Components/AccountLinkModal";
 import { Radius, Spacing, Typography, useTheme, useHydrated, Palette } from "../../Components/constants/theme";
 
@@ -232,6 +233,7 @@ export default function Discover() {
   }, []);
   const [selectedDatePreset, setSelectedDatePreset] = useState("today");
   const [customDateInput, setCustomDateInput] = useState("");
+  const [showDatePicker, setShowDatePicker] = useState(false);
   const [searchStatus, setSearchStatus] = useState("idle"); // idle | loading | empty | error
   // The destination feed is bundled locally, so there is no load to wait for (no artificial delay).
   const feedLoading = false;
@@ -1007,15 +1009,23 @@ export default function Discover() {
               <View style={styles.chipWrap}>
                 {DATE_PRESETS.map((dp) => {
                   const isSel = selectedDatePreset === dp.id;
+                  const chipLabel =
+                    dp.id === "custom" && customDateInput
+                      ? formatIsoToShortDate(customDateInput)
+                      : dp.label;
                   return (
                     <TouchableOpacity
                       key={dp.id}
                       onPress={() => {
                         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                         setSelectedDatePreset(dp.id);
+                        if (dp.id === "custom") {
+                          Keyboard.dismiss();
+                          setShowDatePicker(true);
+                        }
                       }}
                       accessibilityRole="button"
-                      accessibilityLabel={dp.label}
+                      accessibilityLabel={chipLabel}
                       accessibilityState={{ selected: isSel }}
                       style={[
                         styles.dateChip,
@@ -1027,7 +1037,7 @@ export default function Discover() {
                     >
                       {isSel && <Ionicons name="checkmark" size={14} color={ON_IMAGE} style={{ marginRight: 4 }} />}
                       <Text style={[styles.dateChipText, { color: isSel ? ON_IMAGE : themeStyles.textColor }]} maxFontSizeMultiplier={1.3}>
-                        {dp.label}
+                        {chipLabel}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -1035,26 +1045,36 @@ export default function Discover() {
               </View>
 
               {selectedDatePreset === "custom" && (
-                <View style={[styles.customDateBox, { backgroundColor: inputSurface, borderColor: accent }]}>
-                  <Ionicons name="calendar-outline" size={16} color={accent} style={{ marginRight: 6 }} />
-                  <TextInput
-                    placeholder="YYYY-MM-DD, e.g. 2026-11-15"
-                    placeholderTextColor={themeStyles.subTextColor}
-                    value={customDateInput}
-                    onChangeText={setCustomDateInput}
-                    accessibilityLabel="Custom departure date"
-                    maxFontSizeMultiplier={1.3}
-                    style={[styles.customDateInput, { color: themeStyles.textColor }]}
-                    onFocus={() => {
-                      setTimeout(() => {
-                        scrollViewRef.current?.scrollTo({
-                          y: Math.max(0, aiCardYRef.current + 140),
-                          animated: true,
-                        });
-                      }, 120);
-                    }}
-                  />
-                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setShowDatePicker(true);
+                  }}
+                  activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={customDateInput ? `Selected departure date ${formatIsoToShortDate(customDateInput)}, tap to change` : "Open calendar to pick departure date"}
+                  style={[styles.customDateBox, { backgroundColor: inputSurface, borderColor: accent, minHeight: 48, justifyContent: "space-between" }]}
+                >
+                  <View style={{ flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 }}>
+                    <Ionicons name="calendar-outline" size={18} color={accent} style={{ marginRight: 8 }} />
+                    <Text
+                      style={[
+                        styles.customDateInput,
+                        {
+                          color: customDateInput ? themeStyles.textColor : themeStyles.subTextColor,
+                          minHeight: undefined,
+                        },
+                      ]}
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={1.3}
+                    >
+                      {customDateInput ? formatIsoToShortDate(customDateInput) : "Tap to pick a date from calendar"}
+                    </Text>
+                  </View>
+                  <Text style={{ color: accent, fontSize: Typography.sizeSm, fontFamily: Typography.fontBold, marginLeft: 8 }} maxFontSizeMultiplier={1.2}>
+                    {customDateInput ? "Change" : "Pick"}
+                  </Text>
+                </TouchableOpacity>
               )}
             </View>
 
@@ -1497,6 +1517,17 @@ export default function Discover() {
           </View>
         </Modal>
       )}
+
+      <DatePickerModal
+        visible={showDatePicker}
+        selectedIso={customDateInput}
+        onSelectDate={(iso) => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setCustomDateInput(iso);
+          setSelectedDatePreset("custom");
+        }}
+        onClose={() => setShowDatePicker(false)}
+      />
 
       <AccountLinkModal
         visible={showLinkModal}
