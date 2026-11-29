@@ -24,7 +24,8 @@ export const CreateTripProvider = ({ children }) => {
       const ent = await fetchUserEntitlements();
       if (ent) setEntitlements(ent);
       return ent || null;
-    } catch {
+    } catch (e) {
+      console.warn("Could not refresh entitlements:", e);
       return null;
     }
   }, []);

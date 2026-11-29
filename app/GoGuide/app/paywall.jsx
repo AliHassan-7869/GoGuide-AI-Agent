@@ -54,6 +54,7 @@ export default function PaywallScreen() {
   }, []);
 
   const selectedPlan = plans.find((p) => p.id === selectedId) || plans[0];
+  const blockedByActivePro = selectedPlan?.type === "subscription" && entitlements?.is_pro_active;
 
   const handlePurchase = async () => {
     if (!selectedPlan || purchasing) return;
@@ -66,7 +67,13 @@ export default function PaywallScreen() {
         return;
       }
       // Never trust client callback alone: re-fetch entitlements from the backend source of truth.
-      const updated = await refreshEntitlements?.();
+      // The webhook can lag the client callback, so poll a few times before giving up.
+      let updated = null;
+      for (let i = 0; i < 4; i++) {
+        updated = await refreshEntitlements?.();
+        if (updated?.is_pro_active || (updated?.pack_credits || 0) > 0) break;
+        if (i < 3) await new Promise((r) => setTimeout(r, 1500));
+      }
       if (updated?.is_pro_active || (updated?.pack_credits || 0) > 0) {
         Alert.alert("Welcome to GoGuide Pro!", "Your plan is active and unlocked.", [
           { text: "Continue", onPress: () => goBack(router) },
@@ -108,7 +115,7 @@ export default function PaywallScreen() {
     params?.reason === "free_days_limit"
       ? "Free plans support up to 5 days. Upgrade to Pro for 7+ day itineraries."
       : params?.reason === "free_cities_limit"
-      ? "Free plans support up to 2 cities. Upgrade to Pro for multi-city routes."
+      ? "Free plans support 1 city. Upgrade to Pro for multi-city routes."
       : params?.reason === "free_limit_reached"
       ? "You've used all 10 free AI trips. Upgrade to keep planning without limits!"
       : null;
@@ -210,7 +217,7 @@ export default function PaywallScreen() {
         {/* Primary CTA */}
         <TouchableOpacity
           onPress={handlePurchase}
-          disabled={purchasing || Boolean(entitlements?.is_pro_active)}
+          disabled={purchasing || Boolean(blockedByActivePro)}
           style={[styles.ctaBtn, { backgroundColor: theme.primary }]}
           accessibilityRole="button"
           accessibilityLabel={`Continue with ${selectedPlan?.title || "Pro"}`}
@@ -219,7 +226,7 @@ export default function PaywallScreen() {
             <ActivityIndicator color={Palette.white} />
           ) : (
             <Text style={styles.ctaBtnText} maxFontSizeMultiplier={1.3}>
-              {entitlements?.is_pro_active ? "Pro Active" : `Continue — ${selectedPlan?.priceString || ""}`}
+              {blockedByActivePro ? "Pro Active" : `Continue — ${selectedPlan?.priceString || ""}`}
             </Text>
           )}
         </TouchableOpacity>

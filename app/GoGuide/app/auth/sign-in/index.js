@@ -87,8 +87,22 @@ export default function SignIn() {
           message: "Unable to connect to the authentication server. Please check your internet connection.",
           field: "both",
         };
+      case "auth/api-key-not-valid.-please-pass-a-valid-api-key.":
+      case "auth/api-key-not-valid":
+        return {
+          title: "Configuration Problem ⚙️",
+          message: "This is a setup issue on our side, not a wrong password. Please try again later.",
+          field: "both",
+        };
       default:
         const lower = (msg || "").toLowerCase();
+        if (lower.includes("requests-from-referer") || lower.includes("are-blocked") || lower.includes("api-key-not-valid")) {
+          return {
+            title: "Configuration Problem ⚙️",
+            message: "This is a setup issue on our side, not a wrong password. Please try again later.",
+            field: "both",
+          };
+        }
         if (lower.includes("password")) {
           return {
             title: "Wrong Password ❌",

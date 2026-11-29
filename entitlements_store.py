@@ -2,9 +2,9 @@
 GoGuide AI — User Entitlements, Trip Quotas & RevenueCat Webhook Store.
 
 Backend source of truth for the 10 Free Trips -> Paid Pro monetization model:
-  - Anonymous guests (`is_anonymous=True`): 2 free trips, max 5 days / 2 cities.
+  - Anonymous guests (`is_anonymous=True`): 2 free trips, max 5 days / 1 city.
   - Signed-in free users (`is_anonymous=False`): 10 free trips (preserving `trips_used` on link),
-    max 5 days / 2 cities.
+    max 5 days / 1 city.
   - Paid Pro users (`pro_monthly` / `pro_yearly` with `pro_expires_at > now`) or `pack_credits > 0`:
     unlimited itineraries (Pro) or top-up credits (pack), up to 30 days & multi-city routes.
   - Up to 2 minor edits per existing `trip_id` without deducting a trip credit.
@@ -329,7 +329,7 @@ class EntitlementsStore:
                 if edits_used < FREE_MINOR_EDITS_PER_TRIP:
                     return ("minor_edit", ent)
 
-            # 2. Scope check: Free tier is 3–5 days and max 2 cities; Pro / Pack unlocks any 1–30 days & multi-city
+            # 2. Scope check: Free tier is 3–5 days and max 1 city; Pro / Pack unlocks any 1–30 days & multi-city
             has_pro_scope = ent["is_pro_active"] or ent["pack_credits"] > 0
             if not has_pro_scope:
                 if days < FREE_MIN_DAYS or days > FREE_MAX_DAYS:

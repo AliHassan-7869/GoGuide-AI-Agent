@@ -217,6 +217,7 @@ export default function HelpCenter() {
                   onChangeText={setTicketEmail}
                   keyboardType="email-address"
                   autoCapitalize="none"
+                  maxLength={320}
                   maxFontSizeMultiplier={1.3}
                 />
 
@@ -230,6 +231,7 @@ export default function HelpCenter() {
                   onChangeText={setTicketMessage}
                   multiline={true}
                   numberOfLines={4}
+                  maxLength={2000}
                   maxFontSizeMultiplier={1.3}
                 />
 

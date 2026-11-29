@@ -200,9 +200,9 @@ export default function ShareTripModal({
           <View style={[styles.coTravelersInfo, { backgroundColor: theme.card, borderColor: theme.border, marginTop: 14 }]}>
             <Ionicons name="people-circle-outline" size={24} color={Palette.purple} />
             <View style={{ flex: 1, marginLeft: 12 }}>
-              <Text style={[styles.coTravelerTitle, { color: theme.text }]}>Co-Traveler Sync</Text>
+              <Text style={[styles.coTravelerTitle, { color: theme.text }]}>Snapshot Sharing</Text>
               <Text style={[styles.coTravelerDesc, { color: theme.subtext }]}>
-                Changes you make to the packing list or itinerary automatically reflect for your group.
+                Your link shares a snapshot from the moment you copy or share it. Share again to send updates.
               </Text>
             </View>
           </View>
