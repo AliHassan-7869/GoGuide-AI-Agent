@@ -9,7 +9,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.arrehman.AiTravelagent",
+      "bundleIdentifier": "com.alihassan.goguide",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -24,7 +24,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "allowBackup": false,
-      "package": "com.arrehman.AiTravel_agent",
+      "package": "com.alihassan.goguide",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO"
       ],
