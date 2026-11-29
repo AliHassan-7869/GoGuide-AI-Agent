@@ -18,6 +18,22 @@ import FavoriteHeartButton from "../Components/FavoriteHeartButton";
 import { TouchableOpacity } from "../Components/ui/Touchable";
 import { goBack } from "../Components/utils/navigation";
 import { copyText } from "../Components/utils/clipboard";
+import { FALLBACK_FAVORITE_IMAGE, safeImageUri } from "../Components/utils/favoritesNormalize";
+
+function BookingHeroImage({ uri }) {
+  const [failedUri, setFailedUri] = useState(null);
+  const isFailed = failedUri !== null && failedUri === uri;
+  return (
+    <Image
+      source={{ uri: isFailed ? FALLBACK_FAVORITE_IMAGE : safeImageUri(uri) }}
+      style={styles.cardImage}
+      resizeMode="cover"
+      onError={() => {
+        if (!isFailed) setFailedUri(uri);
+      }}
+    />
+  );
+}
 const STATUS_TABS = ["Upcoming", "Completed", "Cancelled"];
 const CATEGORY_FILTERS = ["All", "Hotels", "Flights", "Activities"];
 
@@ -157,6 +173,9 @@ export default function MyBookings() {
                     fontFamily: isActive ? "Outfit-Bold" : "Outfit-Medium",
                   },
                 ]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={1.2}
               >
                 {tab} ({count})
               </Text>
@@ -253,7 +272,7 @@ export default function MyBookings() {
               >
                 {/* Card Top Banner with Image */}
                 <View style={styles.cardHero}>
-                  <Image source={{ uri: item.image }} style={styles.cardImage} />
+                  <BookingHeroImage uri={item.image} />
                   <View style={styles.cardImageOverlay} />
 
                   <View style={styles.heroTopBadges}>
@@ -269,7 +288,7 @@ export default function MyBookings() {
                         size={12}
                         color={Palette.white}
                       />
-                      <Text style={styles.typeBadgeText}>{item.type}</Text>
+                      <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{item.type}</Text>
                     </View>
 
                     <View style={styles.topRightActions}>
@@ -281,13 +300,13 @@ export default function MyBookings() {
                             : { backgroundColor: "rgba(100, 116, 139, 0.9)" },
                         ]}
                       >
-                        <Text style={styles.statusPillText}>● {item.status}</Text>
+                        <Text style={styles.statusPillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>● {item.status}</Text>
                       </View>
                       <FavoriteHeartButton
                         place={{
                           name: item.title,
                           tag: item.type || "Booking",
-                          img: item.image,
+                          img: safeImageUri(item.image),
                           desc: item.subtitle || item.details || "Saved from My Bookings",
                         }}
                         size={18}
@@ -304,12 +323,14 @@ export default function MyBookings() {
                   </View>
 
                   <View style={styles.heroBottomTitle}>
-                    <Text style={styles.heroTitle} numberOfLines={1}>
+                    <Text style={styles.heroTitle} numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={1.25}>
                       {item.title}
                     </Text>
-                    <Text style={styles.heroSubtitle} numberOfLines={1}>
-                      {item.subtitle}
-                    </Text>
+                    {item.subtitle ? (
+                      <Text style={styles.heroSubtitle} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
+                        {item.subtitle}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
 
@@ -324,25 +345,27 @@ export default function MyBookings() {
                       onPress={() => handleCopyRef(item.bookingRef)}
                       activeOpacity={0.7}
                     >
-                      <Text style={[styles.refLabel, { color: theme.subtext }]}>REF:</Text>
-                      <Text style={[styles.refCode, { color: activeAccent }]} numberOfLines={1}>
+                      <Text style={[styles.refLabel, { color: theme.subtext }]} maxFontSizeMultiplier={1.2}>REF:</Text>
+                      <Text style={[styles.refCode, { color: activeAccent }]} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
                         #{item.bookingRef}
                       </Text>
-                      <Ionicons name="copy-outline" size={13} color={activeAccent} />
+                      <Ionicons name="copy-outline" size={13} color={activeAccent} style={{ flexShrink: 0 }} />
                     </TouchableOpacity>
 
-                    <Text style={[styles.priceTag, { color: theme.text }]} numberOfLines={1}>
-                      {item.price}
-                    </Text>
+                    {item.price ? (
+                      <Text style={[styles.priceTag, { color: theme.text }]} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
+                        {item.price}
+                      </Text>
+                    ) : null}
                   </View>
 
                   {/* Dates Row */}
                   <View style={styles.scheduleRow}>
                     <View style={[styles.scheduleCol, { alignItems: "flex-start" }]}>
-                      <Text style={[styles.scheduleLabel, { color: theme.subtext }]}>
+                      <Text style={[styles.scheduleLabel, { color: theme.subtext }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                         {item.type === "Flights" ? "DEPARTURE" : "CHECK-IN"}
                       </Text>
-                      <Text style={[styles.scheduleValue, { color: theme.text }]} numberOfLines={1}>
+                      <Text style={[styles.scheduleValue, { color: theme.text }]} numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
                         {item.checkIn}
                       </Text>
                     </View>
@@ -356,22 +379,24 @@ export default function MyBookings() {
                     </View>
 
                     <View style={[styles.scheduleCol, { alignItems: "flex-end" }]}>
-                      <Text style={[styles.scheduleLabel, { color: theme.subtext }]}>
+                      <Text style={[styles.scheduleLabel, { color: theme.subtext }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>
                         {item.type === "Flights" ? "ARRIVAL" : "CHECK-OUT"}
                       </Text>
-                      <Text style={[styles.scheduleValue, { color: theme.text }]} numberOfLines={1}>
+                      <Text style={[styles.scheduleValue, { color: theme.text, textAlign: "right" }]} numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
                         {item.checkOut}
                       </Text>
                     </View>
                   </View>
 
                   {/* Details text */}
-                  <View style={[styles.roomDetailWrap, { backgroundColor: badgeBg }]}>
-                    <Ionicons name="information-circle-outline" size={14} color={iconColor} />
-                    <Text style={[styles.roomDetailText, { color: theme.isDark ? Palette.slate300 : Palette.slate600 }]}>
-                      {item.details}
-                    </Text>
-                  </View>
+                  {item.details ? (
+                    <View style={[styles.roomDetailWrap, { backgroundColor: badgeBg }]}>
+                      <Ionicons name="information-circle-outline" size={15} color={iconColor} style={{ marginTop: 1, flexShrink: 0 }} />
+                      <Text style={[styles.roomDetailText, { color: theme.isDark ? Palette.slate300 : Palette.slate600 }]} maxFontSizeMultiplier={1.25}>
+                        {item.details}
+                      </Text>
+                    </View>
+                  ) : null}
 
                   {/* Action Buttons Row */}
                   <View style={styles.actionButtonsRow}>
@@ -383,7 +408,7 @@ export default function MyBookings() {
                       activeOpacity={0.7}
                     >
                       <Ionicons name="location-outline" size={16} color={activeAccent} />
-                      <Text style={[styles.mapBtnText, { color: activeAccent }]}>Location</Text>
+                      <Text style={[styles.mapBtnText, { color: activeAccent }]} numberOfLines={1} maxFontSizeMultiplier={1.2}>Location</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -394,7 +419,7 @@ export default function MyBookings() {
                       activeOpacity={0.8}
                     >
                       <Ionicons name="qr-code-outline" size={16} color={Palette.white} />
-                      <Text style={styles.passBtnText}>Digital Pass</Text>
+                      <Text style={styles.passBtnText} numberOfLines={1} maxFontSizeMultiplier={1.2}>Digital Pass</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -508,11 +533,15 @@ const styles = StyleSheet.create({
   },
   tabItem: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: 12,
+    paddingHorizontal: 4,
     alignItems: "center",
+    justifyContent: "center",
   },
   tabText: {
-    fontSize: 13,
+    fontSize: 12,
+    textAlign: "center",
   },
   scrollContent: {
     paddingHorizontal: 16,
@@ -540,10 +569,13 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cardHero: {
-    height: 140,
+    minHeight: 165,
+    overflow: "hidden",
+    backgroundColor: Palette.slate800,
     position: "relative",
     justifyContent: "space-between",
     padding: 12,
+    gap: 12,
   },
   cardImage: {
     ...StyleSheet.absoluteFillObject,
@@ -552,18 +584,22 @@ const styles = StyleSheet.create({
   },
   cardImageOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(0,0,0,0.48)",
   },
   heroTopBadges: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    width: "100%",
+    zIndex: 10,
     gap: 8,
   },
   topRightActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    flexShrink: 0,
+    marginLeft: "auto",
+    gap: 6,
   },
   typeBadge: {
     flexDirection: "row",
@@ -571,18 +607,22 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: "rgba(0,0,0,0.6)",
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
+    flexShrink: 1,
+    minWidth: 0,
   },
   typeBadgeText: {
     fontSize: 12,
     color: Palette.white,
     fontFamily: "Outfit-Medium",
+    flexShrink: 1,
   },
   statusPill: {
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 8,
+    flexShrink: 0,
   },
   statusPillText: {
     fontSize: 12,
@@ -591,7 +631,8 @@ const styles = StyleSheet.create({
   },
   heroBottomTitle: {
     gap: 2,
-    paddingRight: 8,
+    width: "100%",
+    zIndex: 10,
   },
   heroTitle: {
     fontSize: 17,
@@ -611,30 +652,39 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
+    rowGap: 6,
+    columnGap: 8,
   },
   refCodeBox: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    flexShrink: 1,
-    marginRight: 8,
+    flex: 1,
+    minWidth: 120,
   },
   refLabel: {
     fontSize: 12,
     fontFamily: "Outfit-Regular",
+    flexShrink: 0,
   },
   refCode: {
     fontSize: 13,
     fontFamily: "Outfit-Bold",
+    flexShrink: 1,
   },
   priceTag: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit-Bold",
+    flexShrink: 1,
+    maxWidth: "50%",
+    textAlign: "right",
   },
   scheduleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 6,
   },
   scheduleCol: {
     flex: 1,
@@ -643,8 +693,9 @@ const styles = StyleSheet.create({
   scheduleArrowWrap: {
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     paddingTop: 10,
+    flexShrink: 0,
   },
   scheduleLabel: {
     fontSize: 12,
@@ -655,18 +706,22 @@ const styles = StyleSheet.create({
   scheduleValue: {
     fontSize: 12,
     fontFamily: "Outfit-Medium",
+    lineHeight: 16,
   },
   roomDetailWrap: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
+    alignItems: "flex-start",
+    gap: 8,
     paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: 8,
   },
   roomDetailText: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 12,
     fontFamily: "Outfit-Regular",
+    lineHeight: 18,
   },
   actionButtonsRow: {
     flexDirection: "row",
@@ -675,10 +730,13 @@ const styles = StyleSheet.create({
   },
   mapBtn: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 10,
+    paddingHorizontal: 10,
     borderRadius: 12,
     borderWidth: 1,
     gap: 6,
@@ -689,10 +747,13 @@ const styles = StyleSheet.create({
   },
   passBtn: {
     flex: 1,
+    minWidth: 0,
+    minHeight: 44,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 10,
+    paddingHorizontal: 10,
     borderRadius: 12,
     gap: 6,
   },

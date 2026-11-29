@@ -30,14 +30,18 @@ import { FALLBACK_FAVORITE_IMAGE, cleanFavorites, prettyLabel, safeImageUri } fr
 
 /** Destination photo that falls back to a default picture if the link is dead, so a card is never blank. */
 function FavoriteImage({ uri, label }) {
-  const [failed, setFailed] = useState(false);
+  const [failedUri, setFailedUri] = useState(null);
+  const isFailed = failedUri !== null && failedUri === uri;
+  const resolvedUri = isFailed ? FALLBACK_FAVORITE_IMAGE : safeImageUri(uri);
   return (
     <Image
-      source={{ uri: failed ? FALLBACK_FAVORITE_IMAGE : safeImageUri(uri) }}
+      source={{ uri: resolvedUri }}
       style={styles.cardImage}
       resizeMode="cover"
       accessibilityLabel={label}
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (!isFailed) setFailedUri(uri);
+      }}
     />
   );
 }
@@ -120,7 +124,12 @@ export default function Favourites() {
 
   const formatCategory = (cat) => {
     if (!cat) return "Destination";
-    const cleaned = String(cat).trim().toLowerCase();
+    const raw = String(cat).trim();
+    // Never show raw budget/currency strings (e.g. "Custom: Rs 900,000 PKR") in the location category pill
+    if (/^custom\s*:/i.test(raw) || /\b(pkr|usd|eur|gbp|sar|aed|inr|rs\.?)\b/i.test(raw) || /[$€£¥₹]\s*\d/.test(raw)) {
+      return "Saved Trip";
+    }
+    const cleaned = raw.toLowerCase();
     const map = {
       cities: "Cities",
       city: "Cities",
@@ -132,7 +141,7 @@ export default function Favourites() {
       forests: "Forest",
       camping: "Camping",
     };
-    return map[cleaned] || prettyLabel(cat);
+    return map[cleaned] || prettyLabel(raw);
   };
 
   return (
@@ -291,6 +300,8 @@ const styles = StyleSheet.create({
   },
   cardImage: {
     ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
   },
   cardImageOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -300,6 +311,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    width: "100%",
+    zIndex: 10,
+    gap: 8,
   },
   categoryPill: {
     flexDirection: "row",
@@ -307,7 +321,7 @@ const styles = StyleSheet.create({
     gap: 4,
     backgroundColor: "rgba(0,0,0,0.6)",
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: Radius.xs,
     maxWidth: "70%",
     flexShrink: 1,
@@ -316,6 +330,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.sizeXs,
     color: Palette.white,
     fontFamily: Typography.fontMedium,
+    flexShrink: 1,
   },
   heartButton: {
     width: 44,
@@ -324,12 +339,16 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.55)",
     alignItems: "center",
     justifyContent: "center",
+    marginLeft: "auto",
+    flexShrink: 0,
     zIndex: 50,
   },
   heroBottomRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    width: "100%",
+    zIndex: 10,
     gap: 8,
   },
   heroTitle: {
