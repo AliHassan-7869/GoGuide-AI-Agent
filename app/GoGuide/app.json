@@ -7,6 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "aitravelagent",
     "userInterfaceStyle": "automatic",
+    "androidNavigationBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#0B0F17"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.alihassan.goguide",

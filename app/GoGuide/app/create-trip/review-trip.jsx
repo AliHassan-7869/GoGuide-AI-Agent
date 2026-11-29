@@ -4,6 +4,7 @@ import { Stack, useFocusEffect, useRouter } from "expo-router";
 import moment from "moment";
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { sendEmailVerification } from "firebase/auth";
 import { auth } from "../../Configs/FirebaseConfig";
 import { needsEmailVerification, refreshEmailVerification } from "../../Components/utils/emailVerification";
@@ -24,10 +25,12 @@ export default function ReviewTrip() {
   const { tripData, setTripData } = useContext(CreateTripContext);
   const [isDeepPlan, setIsDeepPlan] = useState(false);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
-  // Narrow phones, or phones with large system text, get a stacked layout so nothing is squeezed or cut off
+  // Narrow phones, or phones with large system text, get tighter typography/spacing while keeping the clean horizontal boarding-pass layout
   const { width: screenWidth, fontScale } = useWindowDimensions();
-  const compact = screenWidth / Math.min(fontScale || 1, 1.3) < 380;
+  const isMobile = Platform.OS !== "web" || screenWidth < 600;
+  const compact = screenWidth / Math.min(fontScale || 1, 1.3) < 400;
 
   const [weather, setWeather] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -274,6 +277,7 @@ export default function ReviewTrip() {
         <View
           style={[
             styles.boardingPassCard,
+            isMobile && { overflow: "hidden" },
             compact && { padding: 16 },
             {
               backgroundColor: theme.isDark ? Palette.slate800 : Palette.white,
@@ -281,19 +285,23 @@ export default function ReviewTrip() {
             },
           ]}
         >
-          {/* Ticket Cutout Notches */}
-          <View
-            style={[
-              styles.ticketNotchLeft,
-              { backgroundColor: theme.bg },
-            ]}
-          />
-          <View
-            style={[
-              styles.ticketNotchRight,
-              { backgroundColor: theme.bg },
-            ]}
-          />
+          {/* Ticket Cutout Notches (desktop/wide web only; mobile stays one unified card) */}
+          {!isMobile && (
+            <>
+              <View
+                style={[
+                  styles.ticketNotchLeft,
+                  { backgroundColor: theme.bg },
+                ]}
+              />
+              <View
+                style={[
+                  styles.ticketNotchRight,
+                  { backgroundColor: theme.bg },
+                ]}
+              />
+            </>
+          )}
 
           {/* Pass Top Header */}
           <View style={styles.passHeader}>
@@ -315,11 +323,11 @@ export default function ReviewTrip() {
             </View>
           </View>
 
-          {/* Connected Route Visualization */}
-          <View style={[styles.passRouteRow, compact && styles.passRouteRowCompact]}>
-            <View style={compact ? styles.fullWidthCol : { flex: 1 }}>
+          {/* Connected Route Visualization (always horizontal like Web, safely constrained inside card) */}
+          <View style={styles.passRouteRow}>
+            <View style={{ flex: 1, minWidth: 0 }}>
               <View style={styles.editRow}>
-                <Text style={styles.passCityTag}>ORIGIN</Text>
+                <Text style={styles.passCityTag} maxFontSizeMultiplier={1.2}>ORIGIN</Text>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit" onPress={() => router.push("/create-trip/search-place")}>
                   <Ionicons name="pencil" size={12} color={activeAccent} />
                 </TouchableOpacity>
@@ -327,9 +335,12 @@ export default function ReviewTrip() {
               <Text
                 style={[
                   styles.passCityValue,
+                  compact && { fontSize: 15 },
                   { color: theme.isDark ? Palette.slate50 : Palette.slate900 },
                 ]}
-                numberOfLines={compact ? 2 : 1}
+                numberOfLines={2}
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={1.2}
               >
                 {originCity}
               </Text>
@@ -338,14 +349,14 @@ export default function ReviewTrip() {
             <View
               style={[
                 styles.planeIconContainer,
-                compact && { alignSelf: "center", marginVertical: 10 },
+                compact && { width: 36, height: 36, borderRadius: 18, marginHorizontal: 6 },
                 { backgroundColor: theme.isDark ? Palette.slate900 : Palette.slate100 },
               ]}
             >
-              <Text style={{ fontSize: 20 }}>✈️</Text>
+              <Text style={{ fontSize: compact ? 16 : 20 }}>✈️</Text>
             </View>
 
-            <View style={compact ? styles.fullWidthCol : { flex: 1, alignItems: "flex-end" }}>
+            <View style={{ flex: 1, minWidth: 0, alignItems: "flex-end" }}>
               <View style={styles.editRow}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit"
                   onPress={() => router.push("/create-trip/search-place")}
@@ -353,14 +364,17 @@ export default function ReviewTrip() {
                 >
                   <Ionicons name="pencil" size={12} color={activeAccent} />
                 </TouchableOpacity>
-                <Text style={styles.passCityTag}>DESTINATION</Text>
+                <Text style={styles.passCityTag} maxFontSizeMultiplier={1.2}>DESTINATION</Text>
               </View>
               <Text
                 style={[
                   styles.passCityValue,
-                  { color: theme.isDark ? Palette.slate50 : Palette.slate900, textAlign: compact ? "left" : "right" },
+                  compact && { fontSize: 15 },
+                  { color: theme.isDark ? Palette.slate50 : Palette.slate900, textAlign: "right" },
                 ]}
-                numberOfLines={compact ? 2 : 1}
+                numberOfLines={2}
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={1.2}
               >
                 {destCity}
               </Text>
@@ -391,42 +405,23 @@ export default function ReviewTrip() {
             </View>
           )}
 
-          {/* Dotted Divider */}
-          <View style={styles.ticketDottedLine} />
+          {/* Divider (subtle solid line on mobile so card stays unified; dashed on wide web) */}
+          {isMobile ? (
+            <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 14, opacity: 0.6 }} />
+          ) : (
+            <View style={styles.ticketDottedLine} />
+          )}
 
-          {/* Quick Spec Matrix */}
-          <View style={[styles.passMatrix, compact && styles.passMatrixCompact]}>
+          {/* Quick Spec Matrix (always 3-column horizontal like Web, safely constrained inside card) */}
+          <View style={styles.passMatrix}>
             {/* Duration */}
             <TouchableOpacity
-              style={[styles.matrixItem, compact && styles.matrixItemCompact]}
+              style={[styles.matrixItem, { minWidth: 0, paddingHorizontal: 2 }]}
               onPress={() => router.push("/create-trip/select-dates")}
               activeOpacity={0.7}
             >
               <View style={styles.matrixHeaderRow}>
-                <Text style={styles.matrixLabel}>DURATION</Text>
-                <Ionicons name="pencil" size={10} color={activeAccent} />
-              </View>
-              <Text
-                style={[
-                  styles.matrixVal,
-                  { color: theme.isDark ? Palette.slate50 : Palette.slate900 },
-                ]}
-              >
-                {durationDays} Days
-              </Text>
-              <Text style={styles.matrixSubVal}>
-                {formatDate(tripData?.startDate)}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Travelers */}
-            <TouchableOpacity
-              style={[styles.matrixItem, compact && styles.matrixItemCompact]}
-              onPress={() => router.push("/create-trip/select-budget")}
-              activeOpacity={0.7}
-            >
-              <View style={styles.matrixHeaderRow}>
-                <Text style={styles.matrixLabel}>PARTY</Text>
+                <Text style={styles.matrixLabel} numberOfLines={1} maxFontSizeMultiplier={1.2}>DURATION</Text>
                 <Ionicons name="pencil" size={10} color={activeAccent} />
               </View>
               <Text
@@ -435,22 +430,24 @@ export default function ReviewTrip() {
                   { color: theme.isDark ? Palette.slate50 : Palette.slate900 },
                 ]}
                 numberOfLines={1}
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={1.2}
               >
-                {travelerTitle.split(" ")[0]}
+                {durationDays} Days
               </Text>
-              <Text style={styles.matrixSubVal}>
-                {tripData?.traveler?.people || "Squad"}
+              <Text style={styles.matrixSubVal} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
+                {formatDate(tripData?.startDate)}
               </Text>
             </TouchableOpacity>
 
-            {/* Vibes & Activities */}
+            {/* Travelers */}
             <TouchableOpacity
-              style={[styles.matrixItem, compact && styles.matrixItemCompact]}
-              onPress={() => router.push("/create-trip/interest-page")}
+              style={[styles.matrixItem, { minWidth: 0, paddingHorizontal: 2 }]}
+              onPress={() => router.push("/create-trip/select-budget")}
               activeOpacity={0.7}
             >
               <View style={styles.matrixHeaderRow}>
-                <Text style={styles.matrixLabel}>VIBES</Text>
+                <Text style={styles.matrixLabel} numberOfLines={1} maxFontSizeMultiplier={1.2}>PARTY</Text>
                 <Ionicons name="pencil" size={10} color={activeAccent} />
               </View>
               <Text
@@ -458,10 +455,39 @@ export default function ReviewTrip() {
                   styles.matrixVal,
                   { color: theme.isDark ? Palette.slate50 : Palette.slate900 },
                 ]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={1.2}
+              >
+                {travelerTitle.split(" ")[0]}
+              </Text>
+              <Text style={styles.matrixSubVal} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
+                {tripData?.traveler?.people || "Squad"}
+              </Text>
+            </TouchableOpacity>
+
+            {/* Vibes & Activities */}
+            <TouchableOpacity
+              style={[styles.matrixItem, { minWidth: 0, paddingHorizontal: 2 }]}
+              onPress={() => router.push("/create-trip/interest-page")}
+              activeOpacity={0.7}
+            >
+              <View style={styles.matrixHeaderRow}>
+                <Text style={styles.matrixLabel} numberOfLines={1} maxFontSizeMultiplier={1.2}>VIBES</Text>
+                <Ionicons name="pencil" size={10} color={activeAccent} />
+              </View>
+              <Text
+                style={[
+                  styles.matrixVal,
+                  { color: theme.isDark ? Palette.slate50 : Palette.slate900 },
+                ]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={1.2}
               >
                 {interestCount} Styles
               </Text>
-              <Text style={styles.matrixSubVal}>Curated</Text>
+              <Text style={styles.matrixSubVal} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>Curated</Text>
             </TouchableOpacity>
           </View>
 
@@ -469,7 +495,7 @@ export default function ReviewTrip() {
           <View
             style={[
               styles.budgetEstimateBox,
-              compact && { marginHorizontal: 0 },
+              isMobile && { marginHorizontal: 0 },
               { backgroundColor: theme.isDark ? Palette.slate900 : Palette.slate50, borderColor: theme.border },
             ]}
           >
@@ -640,6 +666,7 @@ export default function ReviewTrip() {
           {
             backgroundColor: theme.isDark ? "rgba(15, 23, 42, 0.95)" : "rgba(255, 255, 255, 0.96)",
             borderTopColor: theme.border,
+            paddingBottom: Math.max(insets.bottom, 16) + 8,
           },
         ]}
       >
@@ -1038,6 +1065,7 @@ const styles = StyleSheet.create({
   currencyLabel: {
     fontSize: 13,
     fontFamily: "Outfit-Medium",
+    flexShrink: 1,
   },
   currencyDestAmount: {
     fontSize: 18,
@@ -1060,6 +1088,7 @@ const styles = StyleSheet.create({
   currencyHomeLabel: {
     fontSize: 12,
     fontFamily: "Outfit-Medium",
+    flexShrink: 1,
   },
   currencyHomeAmount: {
     fontSize: 14,

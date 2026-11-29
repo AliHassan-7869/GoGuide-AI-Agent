@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
 import React, { useContext, useMemo, useState } from "react";
 import { Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View, KeyboardAvoidingView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Colors } from "../../Components/constants/constants";
 import { useTheme, Palette } from "../../Components/constants/theme";
@@ -230,6 +231,7 @@ function CustomCalendarView({
 
 export default function SelectDates() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const { tripData, setTripData, entitlements } = useContext(CreateTripContext);
 
@@ -788,7 +790,7 @@ export default function SelectDates() {
       </ScrollView>
 
       {/* BOTTOM FOOTER */}
-      <View style={[styles.footer, { backgroundColor: theme.bg, borderTopColor: theme.border }]}>
+      <View style={[styles.footer, { backgroundColor: theme.bg, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 14) }]}>
         <TouchableOpacity
           onPress={onDateSelectionContinue}
           style={[styles.continueBtn, { backgroundColor: activeAccent }]}

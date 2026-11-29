@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { Stack, useRouter } from "expo-router";
 import { useContext, useEffect, useRef, useState } from "react";
 import { Alert, Image, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View, KeyboardAvoidingView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Colors } from "../../Components/constants/constants";
 import { getDestinationImage } from "../../Components/constants/Destinations";
@@ -67,6 +68,7 @@ const POPULAR_DESTINATIONS = [
 
 export default function SearchPlace() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const { tripData, setTripData, entitlements } = useContext(CreateTripContext);
 
@@ -662,7 +664,7 @@ export default function SearchPlace() {
       </ScrollView>
 
       {/* BOTTOM CONTINUE BUTTON */}
-      <View style={[styles.footer, { backgroundColor: theme.bg, borderTopColor: theme.border }]}>
+      <View style={[styles.footer, { backgroundColor: theme.bg, borderTopColor: theme.border, paddingBottom: Math.max(insets.bottom, 14) }]}>
         <TouchableOpacity
           onPress={goNext}
           style={[styles.continueBtn, { backgroundColor: activeAccent }]}

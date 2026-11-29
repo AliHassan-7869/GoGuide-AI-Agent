@@ -3,7 +3,7 @@ import { Stack, usePathname } from "expo-router";
 import { useEffect } from "react";
 import { View, Platform, StyleSheet, useWindowDimensions, LogBox } from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
+import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import { useTheme } from "../Components/constants/theme";
 import { CreateTripProvider } from "../context/CreateTripContext";
 import { ErrorBoundary } from "../Components/ErrorBoundary";
@@ -128,7 +128,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <SafeAreaProvider style={{ flex: 1 }}>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics} style={{ flex: 1 }}>
       <ErrorBoundary>
         <CreateTripProvider>
           <AppContent />
