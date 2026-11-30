@@ -303,6 +303,7 @@ export default function MyBookings() {
                         <Text style={styles.statusPillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>● {item.status}</Text>
                       </View>
                       <FavoriteHeartButton
+                        variant="inline"
                         place={{
                           name: item.title,
                           tag: item.type || "Booking",
@@ -311,12 +312,12 @@ export default function MyBookings() {
                         }}
                         size={18}
                         style={{
-                          position: "relative",
-                          top: 0,
-                          right: 0,
                           width: 44,
                           height: 44,
                           borderRadius: 22,
+                          backgroundColor: "rgba(15, 23, 42, 0.55)",
+                          borderWidth: 1,
+                          borderColor: "rgba(255, 255, 255, 0.22)",
                         }}
                       />
                     </View>
@@ -569,18 +570,16 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   cardHero: {
-    minHeight: 165,
+    height: 172,
     overflow: "hidden",
     backgroundColor: Palette.slate800,
     position: "relative",
     justifyContent: "space-between",
     padding: 12,
-    gap: 12,
+    gap: 8,
   },
   cardImage: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
   cardImageOverlay: {
     ...StyleSheet.absoluteFillObject,
