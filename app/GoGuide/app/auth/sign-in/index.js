@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation, useRouter } from "expo-router";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { useContext, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TouchableOpacity } from "../../../Components/ui/Touchable";
@@ -239,6 +239,12 @@ export default function SignIn() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border, borderWidth: theme.isDark ? 1 : 0 }]}>
+            <Image
+              source={require("../../../assets/images/splash-icon.png")}
+              style={styles.brandLogo}
+              resizeMode="contain"
+              accessibilityLabel="GoGuide logo"
+            />
             <Text style={[styles.title, { color: theme.text }]}>Sign In</Text>
             <Text style={[styles.subtitle, { color: theme.subtext }]}>Sign in to plan, save and sync your trips</Text>
 
@@ -451,6 +457,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     shadowRadius: 20,
     elevation: 10,
+  },
+  brandLogo: {
+    width: 68,
+    height: 68,
+    alignSelf: "center",
+    marginBottom: Spacing.sm,
   },
   title: {
     fontFamily: "Outfit-Bold",

@@ -5,7 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { useNavigation, useRouter } from "expo-router";
 import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from "firebase/auth";
 import { useEffect, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TouchableOpacity } from "../../../Components/ui/Touchable";
@@ -161,6 +161,12 @@ export default function Signup() {
           <Ionicons name="arrow-back" size={26} color={Colors.PRIMARY} />
         </TouchableOpacity>
 
+        <Image
+          source={require("../../../assets/images/splash-icon.png")}
+          style={styles.brandLogo}
+          resizeMode="contain"
+          accessibilityLabel="GoGuide logo"
+        />
         <Text style={[styles.title, { color: theme.text }]}>Create Account</Text>
         <Text style={[styles.subtitle, { color: theme.subtext }]}>Start your journey with GoGuide</Text>
 
@@ -374,6 +380,13 @@ const styles = StyleSheet.create({
   backBtn: {
     marginBottom: 10,
     width: 40,
+  },
+
+  brandLogo: {
+    width: 64,
+    height: 64,
+    alignSelf: "center",
+    marginBottom: 10,
   },
 
   title: {
