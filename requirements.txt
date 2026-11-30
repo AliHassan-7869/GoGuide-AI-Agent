@@ -10,4 +10,5 @@ google-auth
 pydantic
 sentry-sdk[fastapi]>=2.0.0,<3
 gradio
+psycopg[binary]>=3.2.0
 
