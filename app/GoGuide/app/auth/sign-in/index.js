@@ -15,7 +15,11 @@ import { getAuthInputProps, getAuthInputStyle } from "../../../Components/consta
 import { Palette, Radius, Spacing, Typography, useTheme } from "../../../Components/constants/theme";
 import { purgeLegacyLoginData } from "../../../Components/utils/legacyLoginCleanup";
 import { resetOutcome, validateResetEmail } from "../../../Components/utils/passwordReset";
-import { continueAsGuest } from "../../../Components/utils/AccountLinkingService";
+import {
+  continueAsGuest,
+  isGoogleSignInAvailable,
+  signInOrLinkWithGoogle,
+} from "../../../Components/utils/AccountLinkingService";
 import { CreateTripContext } from "../../../context/CreateTripContext";
 export default function SignIn() {
   const navigation = useNavigation();
@@ -27,6 +31,8 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [guestLoading, setGuestLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const showGoogleSignIn = isGoogleSignInAvailable();
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [errorTitle, setErrorTitle] = useState("");
@@ -132,7 +138,7 @@ export default function SignIn() {
   };
 
   const handleGuestSignIn = async () => {
-    if (guestLoading || loading) return;
+    if (guestLoading || loading || googleLoading) return;
     setErrorMessage("");
     setErrorTitle("");
     setErrorField(null);
@@ -148,6 +154,26 @@ export default function SignIn() {
       setErrorMessage(error?.message || "Could not start a guest session right now. Please try again.");
     } finally {
       setGuestLoading(false);
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (googleLoading || loading || guestLoading) return;
+    setErrorMessage("");
+    setErrorTitle("");
+    setErrorField(null);
+    setGoogleLoading(true);
+    try {
+      const { cancelled, entitlements } = await signInOrLinkWithGoogle();
+      if (cancelled) return;
+      if (entitlements) setEntitlements?.(entitlements);
+      await proceedToApp();
+    } catch (error) {
+      __DEV__ && console.log("Google sign-in error:", error?.code, error?.message);
+      setErrorTitle("Google Sign-In Notice");
+      setErrorMessage(error?.message || "Could not sign in with Google right now. Please try email & password.");
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -369,6 +395,35 @@ export default function SignIn() {
                 {loading ? "Signing in..." : "Sign In"}
               </Text>
             </TouchableOpacity>
+
+            {/* Continue with Google (1-Tap) */}
+            {showGoogleSignIn ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Continue with Google"
+                style={[
+                  styles.guestBtn,
+                  {
+                    borderColor: theme.border,
+                    backgroundColor: theme.isDark ? "rgba(255,255,255,0.06)" : Palette.white,
+                  },
+                ]}
+                onPress={handleGoogleSignIn}
+                disabled={googleLoading || guestLoading || loading}
+                activeOpacity={0.85}
+              >
+                {googleLoading ? (
+                  <ActivityIndicator size="small" color={theme.primary} />
+                ) : (
+                  <>
+                    <Ionicons name="logo-google" size={18} color={theme.primary} style={{ marginRight: Spacing.sm }} />
+                    <Text style={[styles.guestText, { color: theme.text }]}>
+                      Continue with Google
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            ) : null}
 
             {/* Continue as Guest (2 Free Trips) */}
             <TouchableOpacity

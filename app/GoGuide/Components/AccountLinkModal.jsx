@@ -4,9 +4,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { Palette, Radius, Spacing, Typography, useTheme } from "./constants/theme";
 import { TouchableOpacity } from "./ui/Touchable";
 import {
+  isGoogleSignInAvailable,
   linkAnonymousWithEmail,
   refreshEmailVerificationAndSync,
   resendAccountVerificationEmail,
+  signInOrLinkWithGoogle,
 } from "./utils/AccountLinkingService";
 
 /**
@@ -20,10 +22,29 @@ export default function AccountLinkModal({ visible, onClose, onLinked, tripsUsed
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [awaitingVerification, setAwaitingVerification] = useState(false);
   const [pendingEmail, setPendingEmail] = useState("");
+  const showGoogle = isGoogleSignInAvailable();
+
+  const handleGoogleLink = async () => {
+    setError("");
+    setInfo("");
+    setGoogleLoading(true);
+    try {
+      const { cancelled, entitlements } = await signInOrLinkWithGoogle();
+      if (cancelled) return;
+      setAwaitingVerification(false);
+      onLinked?.(entitlements);
+      onClose?.();
+    } catch (e) {
+      setError(e?.message || "Could not link Google account right now. Please try email & password.");
+    } finally {
+      setGoogleLoading(false);
+    }
+  };
 
   const resetAndClose = () => {
     setError("");
@@ -186,6 +207,42 @@ export default function AccountLinkModal({ visible, onClose, onLinked, tripsUsed
               </>
             ) : (
               <>
+                {showGoogle ? (
+                  <>
+                    <TouchableOpacity
+                      onPress={handleGoogleLink}
+                      disabled={googleLoading || loading}
+                      style={[
+                        styles.googleBtn,
+                        {
+                          borderColor: theme.border,
+                          backgroundColor: theme.isDark ? "rgba(255,255,255,0.06)" : Palette.white,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel="Continue with Google to unlock 8 free trips"
+                    >
+                      {googleLoading ? (
+                        <ActivityIndicator color={theme.primary} />
+                      ) : (
+                        <>
+                          <Ionicons name="logo-google" size={18} color={theme.primary} style={{ marginRight: Spacing.sm }} />
+                          <Text style={[styles.googleBtnText, { color: theme.text }]} maxFontSizeMultiplier={1.3}>
+                            Continue with Google (Instant +8 Trips)
+                          </Text>
+                        </>
+                      )}
+                    </TouchableOpacity>
+                    <View style={styles.dividerRow}>
+                      <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+                      <Text style={[styles.dividerText, { color: theme.subtext }]} maxFontSizeMultiplier={1.3}>
+                        or with email
+                      </Text>
+                      <View style={[styles.dividerLine, { backgroundColor: theme.border }]} />
+                    </View>
+                  </>
+                ) : null}
+
                 <TextInput
                   value={fullName}
                   onChangeText={setFullName}
@@ -343,6 +400,34 @@ const styles = StyleSheet.create({
   secondaryBtnText: {
     fontSize: Typography.sizeMd,
     fontFamily: Typography.fontSemiBold,
+  },
+  googleBtn: {
+    flexDirection: "row",
+    minHeight: 50,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  googleBtnText: {
+    fontSize: Typography.sizeMd,
+    fontFamily: Typography.fontSemiBold,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
+  },
+  dividerLine: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
+  },
+  dividerText: {
+    fontSize: Typography.sizeXs,
+    fontFamily: Typography.fontMedium,
   },
 });
 
