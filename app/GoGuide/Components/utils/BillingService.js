@@ -12,8 +12,8 @@ export const FALLBACK_PLANS = [
   {
     id: PRODUCT_IDS.PRO_YEARLY,
     title: "Pro Annual",
-    subtitle: "Best value — save 17% vs monthly",
-    priceString: "$99.99 / year",
+    subtitle: "Best value — save 50% ($5/mo)",
+    priceString: "$59.99 / year",
     badge: "BEST VALUE",
     type: "subscription",
     rcPackage: null,
