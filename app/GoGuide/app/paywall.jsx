@@ -18,7 +18,7 @@ import { goBack } from "../Components/utils/navigation";
 
 const PRO_BENEFITS = [
   { icon: "infinite-outline", title: "Unlimited AI Itineraries", desc: "Generate as many custom trips as you want without trip limits." },
-  { icon: "calendar-outline", title: "7+ Day & Multi-City Routes", desc: "Unlock extended 6–30 day journeys and 3+ city itineraries." },
+  { icon: "calendar-outline", title: "Any Duration & Multi-City", desc: "Unlock 1–30 day journeys and 2+ city itineraries." },
   { icon: "flash-outline", title: "Priority Multi-Agent Planning", desc: "Deep logistics, verified stays, budget rebalancing, and route maps." },
   { icon: "document-text-outline", title: "Offline Vault & PDF Export", desc: "Export crisp passes and keep your itineraries ready anywhere." },
 ];
@@ -113,7 +113,7 @@ export default function PaywallScreen() {
 
   const reasonBanner =
     params?.reason === "free_days_limit"
-      ? "Free plans support up to 5 days. Upgrade to Pro for 7+ day itineraries."
+      ? "Free plans support 3–5 days. Upgrade to Pro for any trip duration (1–30 days)."
       : params?.reason === "free_cities_limit"
       ? "Free plans support 1 city. Upgrade to Pro for multi-city routes."
       : params?.reason === "free_limit_reached"
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
   },
   planBadgeText: {
     color: Palette.white,
-    fontSize: 10,
+    fontSize: Typography.sizeXs,
     fontFamily: Typography.fontBold,
     letterSpacing: 0.5,
   },

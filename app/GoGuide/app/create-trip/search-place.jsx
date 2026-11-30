@@ -905,7 +905,7 @@ const styles = StyleSheet.create({
   },
   proMiniTagText: {
     color: Palette.white,
-    fontSize: 10,
+    fontSize: Typography.sizeXs,
     fontFamily: Typography.fontBold,
     letterSpacing: 0.5,
   },
