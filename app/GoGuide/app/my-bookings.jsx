@@ -580,6 +580,8 @@ const styles = StyleSheet.create({
   },
   cardImage: {
     ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: 172,
   },
   cardImageOverlay: {
     ...StyleSheet.absoluteFillObject,
