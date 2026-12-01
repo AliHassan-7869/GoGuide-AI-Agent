@@ -26,3 +26,4 @@ export default function GoogleLogo({ size = 18, style }) {
     </Svg>
   );
 }
+
