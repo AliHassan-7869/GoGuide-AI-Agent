@@ -292,61 +292,61 @@ export default function MyBookings() {
                 {/* Card Top Banner with Image */}
                 <View style={styles.cardHero}>
                   <BookingHeroImage uri={item.image} />
-                  <View style={styles.cardImageOverlay} />
+                  <View style={styles.cardImageOverlay} pointerEvents="none" />
 
-                  <View style={styles.cardHeroContent}>
-                    <View style={styles.heroTopBadges}>
-                      <View style={[styles.typeBadge, { backgroundColor: typeBg }]}>
-                        <Ionicons
-                          name={typeIcon}
-                          size={13}
-                          color={Palette.white}
-                        />
-                        <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{typeLabel}</Text>
-                      </View>
+                  <View style={[styles.typeBadge, { backgroundColor: typeBg }]}>
+                    <Ionicons
+                      name={typeIcon}
+                      size={13}
+                      color={Palette.white}
+                    />
+                    <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                      {typeLabel}
+                    </Text>
+                  </View>
 
-                      <View style={styles.topRightActions}>
-                        <View
-                          style={[
-                            styles.statusPill,
-                            isUpcoming
-                              ? { backgroundColor: "rgba(16, 185, 129, 0.9)" }
-                              : { backgroundColor: "rgba(100, 116, 139, 0.9)" },
-                          ]}
-                        >
-                          <Text style={styles.statusPillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>● {item.status}</Text>
-                        </View>
-                        <FavoriteHeartButton
-                          variant="inline"
-                          place={{
-                            name: item.title,
-                            tag: item.type || "Booking",
-                            img: safeImageUri(item.image),
-                            desc: item.subtitle || item.details || "Saved from My Bookings",
-                          }}
-                          size={18}
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: 22,
-                            backgroundColor: "rgba(15, 23, 42, 0.55)",
-                            borderWidth: 1,
-                            borderColor: "rgba(255, 255, 255, 0.22)",
-                          }}
-                        />
-                      </View>
-                    </View>
-
-                    <View style={styles.heroBottomTitle}>
-                      <Text style={styles.heroTitle} numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={1.25}>
-                        {item.title}
+                  <View style={styles.topRightActions}>
+                    <View
+                      style={[
+                        styles.statusPill,
+                        isUpcoming
+                          ? { backgroundColor: "rgba(16, 185, 129, 0.9)" }
+                          : { backgroundColor: "rgba(100, 116, 139, 0.9)" },
+                      ]}
+                    >
+                      <Text style={styles.statusPillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+                        ● {item.status}
                       </Text>
-                      {item.subtitle ? (
-                        <Text style={styles.heroSubtitle} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
-                          {item.subtitle}
-                        </Text>
-                      ) : null}
                     </View>
+                    <FavoriteHeartButton
+                      variant="inline"
+                      place={{
+                        name: item.title,
+                        tag: item.type || "Booking",
+                        img: safeImageUri(item.image),
+                        desc: item.subtitle || item.details || "Saved from My Bookings",
+                      }}
+                      size={18}
+                      style={{
+                        width: 44,
+                        height: 44,
+                        borderRadius: 22,
+                        backgroundColor: "rgba(15, 23, 42, 0.65)",
+                        borderWidth: 1,
+                        borderColor: "rgba(255, 255, 255, 0.28)",
+                      }}
+                    />
+                  </View>
+
+                  <View style={styles.heroBottomTitle} pointerEvents="none">
+                    <Text style={styles.heroTitle} numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={1.25}>
+                      {item.title}
+                    </Text>
+                    {item.subtitle ? (
+                      <Text style={styles.heroSubtitle} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
+                        {item.subtitle}
+                      </Text>
+                    ) : null}
                   </View>
                 </View>
 
@@ -590,39 +590,28 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.slate800,
     position: "relative",
   },
-  cardHeroContent: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: "space-between",
-    padding: 12,
-    gap: 8,
-    zIndex: 10,
-  },
   cardImage: {
-    ...StyleSheet.absoluteFillObject,
     width: "100%",
     height: "100%",
-    zIndex: 0,
   },
   cardImageOverlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.48)",
-    zIndex: 1,
-  },
-  heroTopBadges: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    width: "100%",
-    zIndex: 10,
-    gap: 8,
+    backgroundColor: "rgba(0,0,0,0.45)",
   },
   topRightActions: {
+    position: "absolute",
+    top: 10,
+    right: 12,
     flexDirection: "row",
     alignItems: "center",
-    flexShrink: 0,
     gap: 6,
+    zIndex: 20,
+    elevation: 4,
   },
   typeBadge: {
+    position: "absolute",
+    top: 12,
+    left: 12,
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
@@ -630,7 +619,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    flexShrink: 0,
+    zIndex: 20,
+    elevation: 4,
   },
   typeBadgeText: {
     fontSize: 12,
@@ -649,8 +639,11 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit-Bold",
   },
   heroBottomTitle: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 12,
     gap: 2,
-    width: "100%",
     zIndex: 10,
   },
   heroTitle: {
