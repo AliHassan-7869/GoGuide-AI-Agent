@@ -11,6 +11,7 @@ import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Scroll
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TouchableOpacity } from "../../../Components/ui/Touchable";
+import GoogleLogo from "../../../Components/ui/GoogleLogo";
 import { getAuthInputProps, getAuthInputStyle } from "../../../Components/constants/authInput";
 import { Palette, Radius, Spacing, Typography, useTheme } from "../../../Components/constants/theme";
 import { purgeLegacyLoginData } from "../../../Components/utils/legacyLoginCleanup";
@@ -416,7 +417,7 @@ export default function SignIn() {
                   <ActivityIndicator size="small" color={theme.primary} />
                 ) : (
                   <>
-                    <Ionicons name="logo-google" size={18} color={theme.primary} style={{ marginRight: Spacing.sm }} />
+                    <GoogleLogo size={18} style={{ marginRight: Spacing.sm }} />
                     <Text style={[styles.guestText, { color: theme.text }]}>
                       Continue with Google
                     </Text>

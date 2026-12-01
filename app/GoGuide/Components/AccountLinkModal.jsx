@@ -3,6 +3,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, S
 import { Ionicons } from "@expo/vector-icons";
 import { Palette, Radius, Spacing, Typography, useTheme } from "./constants/theme";
 import { TouchableOpacity } from "./ui/Touchable";
+import GoogleLogo from "./ui/GoogleLogo";
 import {
   isGoogleSignInAvailable,
   linkAnonymousWithEmail,
@@ -226,7 +227,7 @@ export default function AccountLinkModal({ visible, onClose, onLinked, tripsUsed
                         <ActivityIndicator color={theme.primary} />
                       ) : (
                         <>
-                          <Ionicons name="logo-google" size={18} color={theme.primary} style={{ marginRight: Spacing.sm }} />
+                          <GoogleLogo size={18} style={{ marginRight: Spacing.sm }} />
                           <Text style={[styles.googleBtnText, { color: theme.text }]} maxFontSizeMultiplier={1.3}>
                             Continue with Google (Instant +8 Trips)
                           </Text>
