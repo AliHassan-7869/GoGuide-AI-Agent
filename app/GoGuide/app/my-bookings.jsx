@@ -289,7 +289,7 @@ export default function MyBookings() {
                           size={12}
                           color={Palette.white}
                         />
-                        <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{item.type}</Text>
+                        <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{item.type || "Booking"}</Text>
                       </View>
 
                       <View style={styles.topRightActions}>
@@ -605,25 +605,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexShrink: 0,
-    marginLeft: "auto",
     gap: 6,
   },
   typeBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    backgroundColor: "rgba(0,0,0,0.65)",
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 8,
-    flexShrink: 1,
-    minWidth: 0,
+    flexShrink: 0,
   },
   typeBadgeText: {
     fontSize: 12,
     color: Palette.white,
     fontFamily: "Outfit-Medium",
-    flexShrink: 1,
   },
   statusPill: {
     paddingHorizontal: 8,

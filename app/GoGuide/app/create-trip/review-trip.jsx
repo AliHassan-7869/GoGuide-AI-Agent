@@ -34,6 +34,7 @@ export default function ReviewTrip() {
 
   const [weather, setWeather] = useState(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [bottomBarHeight, setBottomBarHeight] = useState(0);
 
   // Reset CTA lock whenever user returns from generate-trip via Back or Cancel
   useFocusEffect(
@@ -263,7 +264,15 @@ export default function ReviewTrip() {
       />
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingBottom: Math.max(
+              bottomBarHeight + 28,
+              (canUseInstant ? 196 : 128) + Math.max(insets.bottom, 16)
+            ),
+          },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <StepProgressBar currentStep={5} totalSteps={5} stepTitle="Final Verification" />
@@ -661,6 +670,10 @@ export default function ReviewTrip() {
 
       {/* Floating Bottom Bar */}
       <View
+        onLayout={(e) => {
+          const h = Math.ceil(e.nativeEvent.layout.height);
+          if (h > 0 && h !== bottomBarHeight) setBottomBarHeight(h);
+        }}
         style={[
           styles.floatingBottomBar,
           {
