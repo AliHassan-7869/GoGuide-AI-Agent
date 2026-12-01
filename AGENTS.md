@@ -21,4 +21,6 @@
     - Desktop / Expanded: `1024px+` (constrained content container `maxWidth: 1200`, centered with gutters).
     - Use density-independent units (dp/pt) and relative percentages (`%`, `rem`, `vw/vh`), never hardcoded physical pixel dimensions for outer containers.
 11. **Verification:** Always run `npx expo export -p web` to verify 0 compilation errors across all routes before concluding any task.
+12. **Strict Scope & Zero Regressions:** Only modify the exact lines and files required for the user's assigned task. Never refactor, reformat, alter, or break any existing working code, UI layout, styling, or completed feature outside the requested scope. Always verify existing functionality and tests stay intact before finishing.
+
 
