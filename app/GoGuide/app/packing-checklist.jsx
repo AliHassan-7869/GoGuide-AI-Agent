@@ -819,14 +819,14 @@ export default function PackingChecklist() {
           renderItem={({ item, index }) => (
             <FadeInView
               index={index}
-              style={[styles.itemRow, { backgroundColor: theme.card, borderColor: theme.border, opacity: item.packed ? 0.8 : 1 }]}
+              style={[styles.itemRow, { backgroundColor: theme.card, borderColor: theme.border }]}
             >
               <TouchableOpacity
                 accessibilityRole="checkbox"
                 accessibilityLabel={`${item.name}${item.essential ? ", must have" : ""}`}
                 accessibilityState={{ checked: item.packed }}
                 onPress={() => toggleItem(item.id)}
-                style={styles.checkboxTouchable}
+                style={[styles.checkboxTouchable, { opacity: item.packed ? 0.55 : 1 }]}
                 activeOpacity={0.7}
               >
                 <View
@@ -841,7 +841,16 @@ export default function PackingChecklist() {
                 </View>
 
                 <View style={{ flex: 1, paddingRight: Spacing.sm }}>
-                  <Text style={[styles.itemName, { color: theme.text }]} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+                  <Text
+                    style={[
+                      styles.itemName,
+                      {
+                        color: item.packed ? theme.subtext : theme.text,
+                      },
+                    ]}
+                    numberOfLines={2}
+                    maxFontSizeMultiplier={1.3}
+                  >
                     {item.name}
                   </Text>
                   <View style={styles.itemBadgeRow}>

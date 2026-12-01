@@ -259,6 +259,25 @@ export default function MyBookings() {
         ) : (
           filteredBookings.map((item) => {
             const isUpcoming = item.status === "Upcoming";
+            const rawType = String(item.type || "").toLowerCase();
+            const isHotel = rawType.startsWith("hotel");
+            const isFlight = rawType.startsWith("flight");
+            const isActivity = rawType.startsWith("activit");
+            const typeLabel = isHotel
+              ? "Hotel"
+              : isFlight
+              ? "Flight"
+              : isActivity
+              ? "Activity"
+              : item.type || "Booking";
+            const typeBg = isHotel
+              ? Palette.brand
+              : isFlight
+              ? Palette.blue
+              : isActivity
+              ? Palette.purple
+              : Palette.slate900;
+            const typeIcon = isHotel ? "bed" : isFlight ? "airplane" : "ticket";
             return (
               <View
                 key={item.id}
@@ -277,19 +296,13 @@ export default function MyBookings() {
 
                   <View style={styles.cardHeroContent}>
                     <View style={styles.heroTopBadges}>
-                      <View style={styles.typeBadge}>
+                      <View style={[styles.typeBadge, { backgroundColor: typeBg }]}>
                         <Ionicons
-                          name={
-                            item.type === "Hotels"
-                              ? "bed"
-                              : item.type === "Flights"
-                              ? "airplane"
-                              : "ticket"
-                          }
-                          size={12}
+                          name={typeIcon}
+                          size={13}
                           color={Palette.white}
                         />
-                        <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{item.type || "Booking"}</Text>
+                        <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{typeLabel}</Text>
                       </View>
 
                       <View style={styles.topRightActions}>
@@ -578,7 +591,7 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   cardHeroContent: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     justifyContent: "space-between",
     padding: 12,
     gap: 8,
@@ -588,10 +601,12 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: "100%",
     height: "100%",
+    zIndex: 0,
   },
   cardImageOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(0,0,0,0.48)",
+    zIndex: 1,
   },
   heroTopBadges: {
     flexDirection: "row",
@@ -610,8 +625,8 @@ const styles = StyleSheet.create({
   typeBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    backgroundColor: "rgba(0,0,0,0.65)",
+    gap: 5,
+    backgroundColor: Palette.slate900,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
@@ -620,7 +635,7 @@ const styles = StyleSheet.create({
   typeBadgeText: {
     fontSize: 12,
     color: Palette.white,
-    fontFamily: "Outfit-Medium",
+    fontFamily: "Outfit-Bold",
   },
   statusPill: {
     paddingHorizontal: 8,
