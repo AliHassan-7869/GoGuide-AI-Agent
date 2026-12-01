@@ -209,35 +209,37 @@ export default function Favourites() {
                   <FavoriteImage uri={imageUri} label={title} />
                   <View style={styles.cardImageOverlay} />
 
-                  <View style={styles.heroTopBadges}>
-                    <View style={styles.categoryPill}>
-                      <Ionicons name="location-outline" size={12} color={Palette.white} />
-                      <Text style={styles.categoryPillText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-                        {categoryLabel}
-                      </Text>
+                  <View style={styles.cardHeroContent}>
+                    <View style={styles.heroTopBadges}>
+                      <View style={styles.categoryPill}>
+                        <Ionicons name="location-outline" size={12} color={Palette.white} />
+                        <Text style={styles.categoryPillText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                          {categoryLabel}
+                        </Text>
+                      </View>
+
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${title} from favourites`}
+                        onPress={() => handleRemove(place)}
+                        style={styles.heartButton}
+                        activeOpacity={0.7}
+                      >
+                        <Ionicons name="heart" size={20} color={Colors.DANGER || Palette.danger} />
+                      </TouchableOpacity>
                     </View>
 
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel={`Remove ${title} from favourites`}
-                      onPress={() => handleRemove(place)}
-                      style={styles.heartButton}
-                      activeOpacity={0.7}
-                    >
-                      <Ionicons name="heart" size={20} color={Colors.DANGER || Palette.danger} />
-                    </TouchableOpacity>
-                  </View>
-
-                  <View style={styles.heroBottomRow}>
-                    <Text style={styles.heroTitle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-                      {title}
-                    </Text>
-                    {rating ? (
-                      <View style={styles.ratingBadge} accessible accessibilityLabel={`Rating ${rating}`}>
-                        <Ionicons name="star" size={13} color={Palette.warning} />
-                        <Text style={styles.ratingText} maxFontSizeMultiplier={1.3}>{rating}</Text>
-                      </View>
-                    ) : null}
+                    <View style={styles.heroBottomRow}>
+                      <Text style={styles.heroTitle} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                        {title}
+                      </Text>
+                      {rating ? (
+                        <View style={styles.ratingBadge} accessible accessibilityLabel={`Rating ${rating}`}>
+                          <Ionicons name="star" size={13} color={Palette.warning} />
+                          <Text style={styles.ratingText} maxFontSizeMultiplier={1.3}>{rating}</Text>
+                        </View>
+                      ) : null}
+                    </View>
                   </View>
                 </View>
 
@@ -295,8 +297,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: Palette.slate800, // dark base: white title text stays readable even if the photo cannot load
     position: "relative",
+  },
+  cardHeroContent: {
+    flex: 1,
     justifyContent: "space-between",
     padding: 12,
+    zIndex: 10,
   },
   cardImage: {
     ...StyleSheet.absoluteFillObject,

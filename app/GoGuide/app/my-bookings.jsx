@@ -275,63 +275,65 @@ export default function MyBookings() {
                   <BookingHeroImage uri={item.image} />
                   <View style={styles.cardImageOverlay} />
 
-                  <View style={styles.heroTopBadges}>
-                    <View style={styles.typeBadge}>
-                      <Ionicons
-                        name={
-                          item.type === "Hotels"
-                            ? "bed"
-                            : item.type === "Flights"
-                            ? "airplane"
-                            : "ticket"
-                        }
-                        size={12}
-                        color={Palette.white}
-                      />
-                      <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{item.type}</Text>
-                    </View>
-
-                    <View style={styles.topRightActions}>
-                      <View
-                        style={[
-                          styles.statusPill,
-                          isUpcoming
-                            ? { backgroundColor: "rgba(16, 185, 129, 0.9)" }
-                            : { backgroundColor: "rgba(100, 116, 139, 0.9)" },
-                        ]}
-                      >
-                        <Text style={styles.statusPillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>● {item.status}</Text>
+                  <View style={styles.cardHeroContent}>
+                    <View style={styles.heroTopBadges}>
+                      <View style={styles.typeBadge}>
+                        <Ionicons
+                          name={
+                            item.type === "Hotels"
+                              ? "bed"
+                              : item.type === "Flights"
+                              ? "airplane"
+                              : "ticket"
+                          }
+                          size={12}
+                          color={Palette.white}
+                        />
+                        <Text style={styles.typeBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.2}>{item.type}</Text>
                       </View>
-                      <FavoriteHeartButton
-                        variant="inline"
-                        place={{
-                          name: item.title,
-                          tag: item.type || "Booking",
-                          img: safeImageUri(item.image),
-                          desc: item.subtitle || item.details || "Saved from My Bookings",
-                        }}
-                        size={18}
-                        style={{
-                          width: 44,
-                          height: 44,
-                          borderRadius: 22,
-                          backgroundColor: "rgba(15, 23, 42, 0.55)",
-                          borderWidth: 1,
-                          borderColor: "rgba(255, 255, 255, 0.22)",
-                        }}
-                      />
-                    </View>
-                  </View>
 
-                  <View style={styles.heroBottomTitle}>
-                    <Text style={styles.heroTitle} numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={1.25}>
-                      {item.title}
-                    </Text>
-                    {item.subtitle ? (
-                      <Text style={styles.heroSubtitle} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
-                        {item.subtitle}
+                      <View style={styles.topRightActions}>
+                        <View
+                          style={[
+                            styles.statusPill,
+                            isUpcoming
+                              ? { backgroundColor: "rgba(16, 185, 129, 0.9)" }
+                              : { backgroundColor: "rgba(100, 116, 139, 0.9)" },
+                          ]}
+                        >
+                          <Text style={styles.statusPillText} numberOfLines={1} maxFontSizeMultiplier={1.2}>● {item.status}</Text>
+                        </View>
+                        <FavoriteHeartButton
+                          variant="inline"
+                          place={{
+                            name: item.title,
+                            tag: item.type || "Booking",
+                            img: safeImageUri(item.image),
+                            desc: item.subtitle || item.details || "Saved from My Bookings",
+                          }}
+                          size={18}
+                          style={{
+                            width: 44,
+                            height: 44,
+                            borderRadius: 22,
+                            backgroundColor: "rgba(15, 23, 42, 0.55)",
+                            borderWidth: 1,
+                            borderColor: "rgba(255, 255, 255, 0.22)",
+                          }}
+                        />
+                      </View>
+                    </View>
+
+                    <View style={styles.heroBottomTitle}>
+                      <Text style={styles.heroTitle} numberOfLines={2} ellipsizeMode="tail" maxFontSizeMultiplier={1.25}>
+                        {item.title}
                       </Text>
-                    ) : null}
+                      {item.subtitle ? (
+                        <Text style={styles.heroSubtitle} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.2}>
+                          {item.subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
                   </View>
                 </View>
 
@@ -574,14 +576,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: Palette.slate800,
     position: "relative",
+  },
+  cardHeroContent: {
+    flex: 1,
     justifyContent: "space-between",
     padding: 12,
     gap: 8,
+    zIndex: 10,
   },
   cardImage: {
     ...StyleSheet.absoluteFillObject,
     width: "100%",
-    height: 172,
+    height: "100%",
   },
   cardImageOverlay: {
     ...StyleSheet.absoluteFillObject,
