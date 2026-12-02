@@ -1496,6 +1496,7 @@ def get_user_entitlements(request: Request, authorization: str | None = Header(d
 @app.post("/api/webhooks/revenuecat")
 async def revenuecat_webhook(request: Request, authorization: str | None = Header(default=None)):
     """Verify RevenueCat webhook secret and update user Pro subscription or trip pack credits."""
+    check_ip_rate_limit(request, bucket="webhook_ip")
     expected = (REVENUECAT_WEBHOOK_SECRET or "").strip()
     if not expected:
         logger.error("REVENUECAT_WEBHOOK_SECRET is not configured")
