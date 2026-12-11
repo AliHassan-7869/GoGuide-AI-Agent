@@ -780,9 +780,9 @@ Return ONLY valid JSON with this structure:
         "theme": "Day Theme",
         "activities": [
           {{
-            "time": "Morning / Afternoon / Evening",
+            "time": "Morning (9:00 AM) / Afternoon (1:30 PM) / Evening (6:00 PM) / Night (8:30 PM)",
             "placeName": "Place or Attraction Name",
-            "details": "Description of activity",
+            "details": "2 concise sentences: what to experience + best insider/photo tip, plus estimated duration and a nearby local food or transit tip (under 35 words)",
             "tickets": "Ticket cost or Free",
             "coordinates": {{"lat": 0.0, "lng": 0.0}}
           }}
@@ -972,9 +972,9 @@ Return ONLY valid JSON matching this exact structure:
         "theme": "Day Theme",
         "activities": [
           {{
-            "time": "Morning (9:00 AM) / Afternoon (1:30 PM) / Evening (6:30 PM)",
+            "time": "Morning (9:00 AM) / Afternoon (1:30 PM) / Evening (6:00 PM) / Night (8:30 PM)",
             "placeName": "Attraction or Dining Name",
-            "details": "Detailed insider guidance, photo spot recommendations",
+            "details": "2 concise sentences: detailed insider guidance and best photo spot, plus estimated duration and a nearby local dining or transit tip (under 40 words)",
             "tickets": "Ticket cost or Free",
             "coordinates": {{"lat": 0.0, "lng": 0.0}}
           }}
