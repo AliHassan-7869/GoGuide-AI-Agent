@@ -14,6 +14,26 @@ Add a lightweight, deterministic Python verifier node after itinerary generation
 
 ---
 
+## v1.1b — AI Cost Optimization & Quality Evals (High-ROI, Low Complexity)
+
+Reduce LLM API spend by 40–60% once real user traffic grows, without over-engineering:
+
+- **Task-Based Model Routing (`app.py`):**
+  - Route lightweight tasks (short AI Copilot Q&A, `/destination/interests`, `/destination/essentials`, simple 3-day free trips) to **`gemini-3.5-flash-lite`** (fastest & cheapest).
+  - Keep **`gemini-3.5-flash`** for Deep Plans, 7–30 day Pro trips, and multi-city itineraries.
+- **Persistent Plan Cache on Upstash Redis:**
+  - Move `_PLAN_CACHE` (currently in-memory RAM) to the existing `UPSTASH_REDIS_REST_URL` so 24-hour cached itineraries survive Render restarts (`0 tokens` on cache hits).
+- **Copilot Context Trimming:**
+  - Cap `/chat` conversation history to the last **6–8 messages** (sliding window) to prevent input token bloat in long sessions.
+- **Lightweight Before/After Evals Script:**
+  - Run a small 10–15 prompt eval suite (e.g. Tokyo 5d, Istanbul Halal 3d, Europe multi-city 10d) through `ai_safety.validate_plan()` before and after any prompt or model change to track JSON validity, duplicate rate, latency, and token cost.
+- **Explicitly Deferred (Not Needed Before 10k+ Daily Users):**
+  - Explicit Prompt Caching (current system prompt is only ~150 tokens; threshold for savings is >1,024–2,048 tokens).
+  - Semantic Vector Cache & Rerankers (extra embedding/vector DB cost outweighs Flash-Lite savings at early scale).
+  - Offline Batch API (only useful later if pre-generating 100+ cities offline for `curated_destinations.py`).
+
+---
+
 ## v1.2 — Place Geocoding + Upstash Redis Cache (Phase 2: Free / Low Cost)
 
 Eliminate hallucinated restaurant/attraction names and inaccurate map pins:
