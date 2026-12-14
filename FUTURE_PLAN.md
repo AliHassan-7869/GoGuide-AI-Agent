@@ -11,6 +11,9 @@ Add a lightweight, deterministic Python verifier node after itinerary generation
 - **Haversine Distance Check:** Compute exact km distances between Morning → Afternoon → Evening stops within each day.
 - **Anti-Zig-Zag Auto-Reordering:** Run nearest-neighbor reordering on each day's stops so routes flow geographically (`A → B → C`) without extra LLM calls.
 - **Outlier Coordinate Filter:** Flag or drop stops whose coordinates fall > 50 km outside the destination city center (unless explicitly marked as a Day Trip).
+- **My Bookings Digital Pass & QR Upgrade (`my-bookings.jsx`):**
+  - Replace the placeholder `GOGUIDE_<ref>` QR string with a **scannable Google Maps location URL** or **shareable GoGuide trip link** so scanning the QR opens something genuinely useful on another device.
+  - Allow users to attach their **real PNR / hotel confirmation number** (after booking on Booking.com / Skyscanner) to turn My Bookings into a real personal travel wallet.
 
 ---
 
