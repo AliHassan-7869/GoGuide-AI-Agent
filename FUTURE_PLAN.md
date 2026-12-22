@@ -11,9 +11,12 @@ Add a lightweight, deterministic Python verifier node after itinerary generation
 - **Haversine Distance Check:** Compute exact km distances between Morning → Afternoon → Evening stops within each day.
 - **Anti-Zig-Zag Auto-Reordering:** Run nearest-neighbor reordering on each day's stops so routes flow geographically (`A → B → C`) without extra LLM calls.
 - **Outlier Coordinate Filter:** Flag or drop stops whose coordinates fall > 50 km outside the destination city center (unless explicitly marked as a Day Trip).
-- **My Bookings Digital Pass & QR Upgrade (`my-bookings.jsx`):**
+- **My Bookings Digital Pass, QR & Real Ticket Wallet (`my-bookings.jsx`):**
   - Replace the placeholder `GOGUIDE_<ref>` QR string with a **scannable Google Maps location URL** or **shareable GoGuide trip link** so scanning the QR opens something genuinely useful on another device.
-  - Allow users to attach their **real PNR / hotel confirmation number** (after booking on Booking.com / Skyscanner) to turn My Bookings into a real personal travel wallet.
+  - Allow users to attach their **real PNR / hotel confirmation number** and upload/view their **PDF ticket or QR boarding pass offline** (after booking externally on Booking.com / Skyscanner / airlines) to turn My Bookings into a real personal travel wallet (with optional confirmation email forwarding/auto-import later).
+- **Location Search Autocomplete Upgrade (`search-place.jsx`):**
+  - Replace raw OpenStreetMap Nominatim autocomplete with cleaner, typo-tolerant `City, Country` search using either **Geoapify** (3,000 free req/day, no credit card) / **Photon**, or **backend-proxied Google Places Autocomplete** (400ms debounce, backend caching, hard daily quota cap within the free tier, and automatic OpenStreetMap fallback).
+  - Keep turn-by-turn navigation on **free Google Maps deep links** (`$0`, unlimited, no API key required).
 
 ---
 
@@ -50,12 +53,15 @@ Eliminate hallucinated restaurant/attraction names and inaccurate map pins:
 
 Unlock once Pro subscriptions cover external API costs:
 
-1. **Google Places API Integration:**
-   - Verified star ratings, real addresses, and high-res photos.
+1. **Google Places API Integration (Backend-Proxied):**
+   - Verified star ratings, real addresses, exact autocomplete, and high-res photos (with strict daily quota caps and Redis caching).
    - **Closing-Day Auto-Swap:** Compare each stop's opening hours against the trip's canonical `departureDate` weekday (e.g., if a museum is closed on Tuesday, automatically swap Day 2 and Day 3 in Python).
-2. **Live Flight & Hotel Pricing:**
-   - Replace tier estimates (`$280 / $650 / $1450` in `orchestrator.py`) with live fare/availability APIs (e.g., Amadeus / Skyscanner / Booking partner APIs).
-3. **Tiered AI Model Routing:**
+2. **Live Flight & Hotel Pricing + Affiliate Revenue:**
+   - Replace tier estimates (`$280 / $650 / $1450` in `orchestrator.py`) with real-time fare & availability APIs (**Amadeus**, **Duffel**, **LiteAPI**, or **SerpApi** for Google Flights & Hotels), cached 6–12 hours by `(origin, destination, date)` and gated for Pro users.
+   - Connect Booking.com / Trip.com / Skyscanner affiliate links so completed user bookings generate commission revenue to offset API costs.
+3. **Direct In-App Booking & Automatic Confirmation Sync:**
+   - Integrate in-app hotel checkout (**LiteAPI / Duffel Stays / Expedia Rapid**) and flight ticketing (**Duffel Flights**) with Stripe so real hotel vouchers and airline PNRs automatically sync into **My Bookings** (paired with an airline online check-in shortcut for 24-hour boarding passes).
+4. **Tiered AI Model Routing:**
    - Keep Gemini Flash for Free-tier speed; route Pro-tier users to a higher-reasoning model (e.g., Gemini Pro) for complex multi-city trips.
-4. **Custom Domain & Branded Auth Emails:**
+5. **Custom Domain & Branded Auth Emails:**
    - Configure a custom domain (e.g., `goguide.ai`), enable Custom SMTP (Resend / Brevo) in Firebase Auth for `noreply@goguide.ai`, and connect a branded Firebase Auth Action URL (`auth.goguide.ai`).
