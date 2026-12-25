@@ -6,7 +6,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useNavigation, useRouter } from "expo-router";
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -22,11 +22,15 @@ import {
   signInOrLinkWithGoogle,
 } from "../../../Components/utils/AccountLinkingService";
 import { CreateTripContext } from "../../../context/CreateTripContext";
+import { useKeyboardOverlap } from "../../../hooks/useKeyboardOverlap";
 export default function SignIn() {
   const navigation = useNavigation();
   const router = useRouter();
   const theme = useTheme();
   const { setEntitlements } = useContext(CreateTripContext) || {};
+  const scrollRef = useRef(null);
+  const keyboardAreaRef = useRef(null);
+  const { overlap: keyboardOverlap, onLayout: onKeyboardAreaLayout } = useKeyboardOverlap(keyboardAreaRef);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -256,12 +260,19 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.bg }]} edges={["top", "bottom"]}>
+      <View
+        ref={keyboardAreaRef}
+        onLayout={onKeyboardAreaLayout}
+        collapsable={false}
+        style={{ flex: 1, paddingBottom: keyboardOverlap }}
+      >
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          ref={scrollRef}
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: 24 }]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -342,6 +353,9 @@ export default function SignIn() {
                   {...getAuthInputProps(theme)}
                   secureTextEntry={!showPassword}
                   value={password}
+                  onFocus={() => {
+                    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 220);
+                  }}
                   onChangeText={(val) => {
                     setPassword(val);
                     clearErrors();
@@ -484,6 +498,7 @@ export default function SignIn() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      </View>
 
           {/* Same-page Policy / Terms Modal */}
       <PolicyModal

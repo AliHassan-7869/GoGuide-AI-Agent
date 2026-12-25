@@ -46,6 +46,8 @@ const DATE_PRESETS = [
   { id: "custom", label: "Custom date" },
 ];
 
+const DURATION_PRESETS = [3, 5, 7, 10];
+
 const fmtDay = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 function detectDatePreset(text) {
@@ -126,16 +128,6 @@ const QUICK_AI_VIBES = [
   }
 ];
 
-// Quick Search Suggested Chips
-const QUICK_SEARCH_TAGS = [
-  { label: "Tokyo 🇯🇵", query: "Tokyo, Japan" },
-  { label: "Paris 🇫🇷", query: "Paris, France" },
-  { label: "Dubai 🇦🇪", query: "Dubai, United Arab Emirates" },
-  { label: "Bali 🏖️", query: "Bali, Indonesia" },
-  { label: "Rome 🏛️", query: "Rome, Italy" },
-  { label: "Swiss Alps 🏔️", query: "Swiss Alps, Switzerland" },
-];
-
 // Inline Feed Filter Chips
 const FEED_FILTER_CHIPS = [
   { id: "all", label: "🌟 All Trending" },
@@ -165,14 +157,9 @@ export default function Discover() {
     default: 16,
   });
   
-  // Search state
-  const [searchQuery, setSearchQuery] = useState("");
-  const [results, setResults] = useState([]);
-  const timeoutRef = useRef(null);
   const scrollViewRef = useRef(null);
   const keyboardAreaRef = useRef(null);
   const aiCardYRef = useRef(0);
-  const searchBarYRef = useRef(0);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const { overlap: keyboardOverlap, onLayout: onKeyboardAreaLayout } = useKeyboardOverlap(keyboardAreaRef);
 
@@ -232,9 +219,9 @@ export default function Discover() {
     };
   }, []);
   const [selectedDatePreset, setSelectedDatePreset] = useState("today");
+  const [selectedDays, setSelectedDays] = useState(3);
   const [customDateInput, setCustomDateInput] = useState("");
   const [showDatePicker, setShowDatePicker] = useState(false);
-  const [searchStatus, setSearchStatus] = useState("idle"); // idle | loading | empty | error
   // The destination feed is bundled locally, so there is no load to wait for (no artificial delay).
   const feedLoading = false;
 
@@ -288,14 +275,6 @@ export default function Discover() {
       __DEV__ && console.log("Error saving place:", e);
     }
   };
-
-  const categories = [
-    { id: "cat_cities", title: "Cities", icon: "business", route: "/cities", image: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?q=80&w=800&auto=format&fit=crop" },
-    { id: "cat_beaches", title: "Beaches", icon: "water", route: "/beaches", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=800&auto=format&fit=crop" },
-    { id: "cat_mountains", title: "Mountains", icon: "triangle", route: "/mountains", image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop" },
-    { id: "cat_forest", title: "Forest", icon: "leaf", route: "/forest", image: "https://images.unsplash.com/photo-1448375240586-882707db888b?q=80&w=800&auto=format&fit=crop" },
-    { id: "cat_camping", title: "Camping", icon: "bonfire", route: "/camping", image: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?q=80&w=800&auto=format&fit=crop" },
-  ];
 
   const popularDestinations = [
     {
@@ -760,8 +739,8 @@ export default function Discover() {
 
     const lower = aiPrompt.toLowerCase();
 
-    // Extract days if typed (e.g. 4 days)
-    const days = detectDays(aiPrompt);
+    // Extract days if typed (e.g. 4 days), otherwise use the selected duration chip
+    const days = /\b\d+\s*days?\b/i.test(aiPrompt) ? detectDays(aiPrompt) : selectedDays;
 
     // Extract budget hint
     let budget = "Moderate";
@@ -803,60 +782,6 @@ export default function Discover() {
     executeAiTrip(dest, days, budget, null, origin, chosenStartDate);
   };
 
-  const searchPlace = (text) => {
-    setSearchQuery(text);
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-
-    if (text.length < 3) {
-      setResults([]);
-      setSearchStatus("idle");
-    }
-
-    timeoutRef.current = setTimeout(async () => {
-      if (text.length < 3) return;
-      setSearchStatus("loading");
-
-      try {
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(text.trim())}&addressdetails=1&accept-language=en`,
-          {
-            headers: {
-              "User-Agent": "GoGuideApp/2.0",
-            },
-          }
-        );
-        const data = await response.json();
-        const list = Array.isArray(data) ? data : [];
-        setResults(list);
-        setSearchStatus(list.length === 0 ? "empty" : "idle");
-      } catch (error) {
-        __DEV__ && console.log("Search error:", error);
-        setResults([]);
-        setSearchStatus("error");
-      }
-    }, 500);
-  };
-
-  const selectPlace = (item) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const place = {
-      name: item.display_name,
-      coordinates: { lat: item.lat, lng: item.lon },
-    };
-
-    setTripData((prev) => ({
-      ...prev,
-      toLocation: place,
-      toLocationImage: getDestinationImage(item.display_name), 
-      fromLocation: { name: "Current Location", coordinates: null },
-    }));
-
-    setSearchQuery("");
-    setResults([]);
-    setSearchStatus("idle");
-    router.push("/create-trip/trip-summer");
-  };
-
   const selectPopularDestination = (dest) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const place = {
@@ -875,13 +800,12 @@ export default function Discover() {
     router.push("/create-trip/trip-summer");
   };
 
-  const tripDays = detectDays(aiPrompt);
+  const tripDays = /\b\d+\s*days?\b/i.test(aiPrompt) ? detectDays(aiPrompt) : selectedDays;
   const depObj = getSelectedDepartureDate();
   const retObj = new Date(depObj.getTime() + Math.max(0, tripDays - 1) * DAY_MS);
   const rangeLabel = `${fmtDay(depObj)} - ${fmtDay(retObj)} · ${tripDays} ${tripDays === 1 ? "day" : "days"}`;
   const heroGradient = isDark ? [accent + "55", theme.card] : [accent + "26", theme.card];
   const inputSurface = isDark ? theme.bg : theme.card;
-  const showSearchResults = results.length > 0;
 
   return (
     <View style={[styles.container, { backgroundColor: themeStyles.backgroundColor, paddingTop: safeTopPadding }]}>
@@ -947,10 +871,10 @@ export default function Discover() {
             </View>
 
             <Text style={[styles.aiHeroTitle, { color: themeStyles.textColor }]} maxFontSizeMultiplier={1.3}>
-              Where should AI take you today?
+              Start your journey with GoGuide AI
             </Text>
             <Text style={[styles.aiHeroSub, { color: themeStyles.subTextColor }]} maxFontSizeMultiplier={1.3}>
-              Describe a trip and AI plans it
+              Enter a destination &amp; days — full day-by-day plan in ~10s
             </Text>
 
             {/* AI prompt input */}
@@ -1076,6 +1000,36 @@ export default function Discover() {
                   </Text>
                 </TouchableOpacity>
               )}
+              <Text style={[styles.panelLabel, { color: themeStyles.subTextColor, marginTop: Spacing.md }]} maxFontSizeMultiplier={1.3}>Trip length</Text>
+              <View style={styles.chipWrap}>
+                {DURATION_PRESETS.map((d) => {
+                  const isSel = tripDays === d;
+                  return (
+                    <TouchableOpacity
+                      key={d}
+                      onPress={() => {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        setSelectedDays(d);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${d} days`}
+                      accessibilityState={{ selected: isSel }}
+                      style={[
+                        styles.dateChip,
+                        isSel
+                          ? { backgroundColor: accent, borderColor: accent }
+                          : { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.borderColor },
+                      ]}
+                      activeOpacity={0.8}
+                    >
+                      {isSel && <Ionicons name="checkmark" size={14} color={ON_IMAGE} style={{ marginRight: 4 }} />}
+                      <Text style={[styles.dateChipText, { color: isSel ? ON_IMAGE : themeStyles.textColor }]} maxFontSizeMultiplier={1.3}>
+                        {d} Days
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </View>
 
             {/* Quick trip ideas */}
@@ -1103,178 +1057,8 @@ export default function Discover() {
           </LinearGradient>
         </FadeInView>
 
-        {/* Search places: a plain lookup, visually separate from the AI generator */}
-        <FadeInView
-          index={2}
-          onLayout={(e) => {
-            searchBarYRef.current = e.nativeEvent.layout.y;
-          }}
-        >
-          <View style={styles.searchBlock}>
-            <View style={styles.searchLabelRow}>
-              <Ionicons name="location-outline" size={18} color={themeStyles.subTextColor} />
-              <Text style={[styles.searchLabel, { color: themeStyles.textColor }]} maxFontSizeMultiplier={1.3}>Search places</Text>
-            </View>
-            <Text style={[styles.searchHelper, { color: themeStyles.subTextColor }]} maxFontSizeMultiplier={1.3}>Find a city or landmark</Text>
-            <View style={[styles.searchContainer, { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.borderColor }]}>
-              <Ionicons name="search" size={20} color={themeStyles.subTextColor} style={styles.searchIcon} />
-              <TextInput
-                style={[styles.searchInput, { color: themeStyles.textColor }]}
-                placeholder="Search a city (e.g. London)"
-                placeholderTextColor={themeStyles.subTextColor}
-                value={searchQuery}
-                onChangeText={searchPlace}
-                accessibilityLabel="Search places"
-                maxFontSizeMultiplier={1.3}
-                onFocus={() => {
-                  setTimeout(() => {
-                    scrollViewRef.current?.scrollTo({
-                      y: Math.max(0, searchBarYRef.current - 12),
-                      animated: true,
-                    });
-                  }, 120);
-                }}
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear search"
-                  style={styles.clearBtn}
-                  hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                  onPress={() => {
-                    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-                    setSearchQuery("");
-                    setResults([]);
-                    setSearchStatus("idle");
-                  }}
-                >
-                  <Ionicons name="close-circle" size={20} color={themeStyles.subTextColor} />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </FadeInView>
-
-        {/* Quick trending search tags */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          style={styles.hScroll}
-          contentContainerStyle={styles.hScrollContent}
-        >
-          {QUICK_SEARCH_TAGS.map((tag) => (
-            <TouchableOpacity
-              key={tag.query}
-              style={[styles.quickTagPill, { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.borderColor }]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setSearchQuery(tag.query);
-                searchPlace(tag.query);
-              }}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityLabel={`Search ${tag.query}`}
-            >
-              <Text style={[styles.quickTagText, { color: themeStyles.textColor }]} maxFontSizeMultiplier={1.3}>{tag.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-
-        {/* Search status */}
-        {searchStatus === "loading" && (
-          <View style={styles.searchSkeletons}>
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} height={44} radius={Radius.md} style={{ marginBottom: Spacing.sm }} />
-            ))}
-          </View>
-        )}
-        {searchStatus === "error" && (
-          <EmptyState
-            icon="cloud-offline-outline"
-            title="Couldn't search right now"
-            text="Check your connection and try again."
-            actionLabel="Try again"
-            onAction={() => searchPlace(searchQuery)}
-          />
-        )}
-        {searchStatus === "empty" && (
-          <EmptyState icon="search-outline" title="No places found" text="Try a different city or landmark name." />
-        )}
-
-        {/* Search results */}
-        {showSearchResults && (
-          <View style={[styles.searchResultsContainer, { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.borderColor }]}>
-            {results.slice(0, 5).map((item, index, arr) => (
-              <TouchableOpacity
-                key={item.place_id || index}
-                onPress={() => selectPlace(item)}
-                accessibilityRole="button"
-                accessibilityLabel={`Plan a trip to ${item.display_name}`}
-                style={[
-                  styles.resultItem,
-                  index < arr.length - 1 && { borderBottomColor: themeStyles.borderColor, borderBottomWidth: 1 },
-                ]}
-              >
-                <Ionicons name="location" size={16} color={accent} style={{ marginRight: 10 }} />
-                <Text style={{ color: themeStyles.textColor, flex: 1, fontSize: Typography.sizeMd, fontFamily: Typography.fontRegular }} numberOfLines={2} maxFontSizeMultiplier={1.3}>
-                  {item.display_name}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        {!showSearchResults && (
-          <>
-            {/* Categories */}
-            <FadeInView index={3}>
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: themeStyles.textColor }]} maxFontSizeMultiplier={1.3} accessibilityRole="header">Categories</Text>
-                <TouchableOpacity
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    router.push("/explore");
-                  }}
-                  style={styles.seeAllBtn}
-                  activeOpacity={0.7}
-                  accessibilityRole="button"
-                  accessibilityLabel="See all categories"
-                >
-                  <Text style={[styles.seeAllText, { color: accent }]} maxFontSizeMultiplier={1.3}>See all</Text>
-                </TouchableOpacity>
-              </View>
-            </FadeInView>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              style={styles.hScroll}
-              contentContainerStyle={styles.hScrollContent}
-            >
-              {categories.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  style={[styles.categoryCard, { backgroundColor: themeStyles.cardBg, borderColor: themeStyles.borderColor }]}
-                  onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    if (item.route) router.push(item.route);
-                  }}
-                  activeOpacity={0.75}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.title} category`}
-                >
-                  <View style={[styles.categoryIconWrap, { backgroundColor: accent + "1F" }]}>
-                    <Ionicons name={item.icon} size={20} color={accent} />
-                  </View>
-                  <Text style={[styles.categoryText, { color: themeStyles.textColor }]} maxFontSizeMultiplier={1.3}>{item.title}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-
-            {/* Trending places */}
-            <FadeInView index={4} style={[styles.sectionHeader, { marginTop: Spacing.xl }]}>
+        {/* Trending places */}
+        <FadeInView index={2} style={[styles.sectionHeader, { marginTop: Spacing.lg }]}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.sectionTitle, { color: themeStyles.textColor }]} maxFontSizeMultiplier={1.3} accessibilityRole="header">Trending Places</Text>
                 <Text style={[styles.sectionSub, { color: themeStyles.subTextColor }]} maxFontSizeMultiplier={1.3}>
@@ -1438,8 +1222,6 @@ export default function Discover() {
                 })}
               </ScrollView>
             )}
-          </>
-        )}
           </ScrollView>
         </KeyboardAvoidingView>
       </View>
