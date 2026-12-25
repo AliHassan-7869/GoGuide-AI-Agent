@@ -370,7 +370,7 @@ export default function PackingChecklist() {
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
         <Stack.Screen options={{ headerShown: false }} />
         <ScreenHeader title="Add Luggage Item" subtitle={destinationName} onBack={() => setModalVisible(false)} />
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
           <ScrollView
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"

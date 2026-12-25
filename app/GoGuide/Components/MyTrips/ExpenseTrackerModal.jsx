@@ -248,7 +248,7 @@ export default function ExpenseTrackerModal({
       onRequestClose={onClose}
     >
       <View style={[styles.container, { backgroundColor: theme.bg }]}>
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: theme.isDark ? Palette.charcoal : Palette.gray200, paddingTop: Math.max(insets.top, 16) + 4 }]}>
           <View>
