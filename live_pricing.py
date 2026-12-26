@@ -237,7 +237,7 @@ def _extract_nightly_usd(prop: dict[str, Any]) -> Optional[int]:
     return None
 
 
-def _select_hotels_for_tier(hotels: list[dict[str, Any]], tier: str, limit: int = 3) -> list[dict[str, Any]]:
+def _select_hotels_for_tier(hotels: list[dict[str, Any]], tier: str, limit: int = 4) -> list[dict[str, Any]]:
     priced = [h for h in hotels if isinstance(h.get("nightlyRate"), int)]
     if not priced:
         return hotels[:limit]
@@ -315,7 +315,7 @@ def fetch_live_hotels(destination: str, days: int, budget: str = "moderate", api
             }
         )
 
-    selected = _select_hotels_for_tier(parsed, tier, limit=3)
+    selected = _select_hotels_for_tier(parsed, tier, limit=4)
     if selected:
         _cache_set(ck, {"hotels": selected, "fetchedAt": check_in})
     return selected
