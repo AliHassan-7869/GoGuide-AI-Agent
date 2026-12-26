@@ -16,6 +16,9 @@ export default function Login() {
   const reduceMotion = useReduceMotion();
   const { setEntitlements } = useContext(CreateTripContext) || {};
   const [guestLoading, setGuestLoading] = useState(false);
+  // Use native system font on Android so OTA font-cache quirks can never blank out the hero title/CTA
+  const boldFont = Platform.OS === "android" ? undefined : "Outfit-Bold";
+  const regularFont = Platform.OS === "android" ? undefined : "Outfit-Regular";
 
   const handleGuestContinue = async () => {
     if (guestLoading) return;
@@ -85,17 +88,17 @@ export default function Login() {
         style={[
           styles.contentContainer,
           {
-            paddingBottom: Math.max(insets.bottom, 20) + 28,
+            paddingBottom: Math.max(insets.bottom, Platform.OS === "android" ? 56 : 20) + 24,
             opacity: fadeAnim,
             transform: [{ translateY: slideAnim }]
           }
         ]}
       >
         {/* Logo/Title */}
-        <Text style={styles.title}>GoGuide</Text>
+        <Text style={[styles.title, { fontFamily: boldFont, fontWeight: boldFont ? undefined : "800" }]}>GoGuide</Text>
 
         {/* Tagline */}
-        <Text style={styles.subtitle}>
+        <Text style={[styles.subtitle, { fontFamily: regularFont, fontWeight: regularFont ? undefined : "500" }]}>
           Explore the world your way.{"\n"}
           Tailored trips at your fingertips.
         </Text>
@@ -109,7 +112,7 @@ export default function Login() {
           disabled={guestLoading}
           onPress={() => router.push("/auth/sign-in")}
         >
-          <Text style={styles.buttonText}>Get Started</Text>
+          <Text style={[styles.buttonText, { fontFamily: boldFont, fontWeight: boldFont ? undefined : "800" }]}>Get Started</Text>
         </TouchableOpacity>
 
         {/* Continue as Guest (2 Free Trips) */}
