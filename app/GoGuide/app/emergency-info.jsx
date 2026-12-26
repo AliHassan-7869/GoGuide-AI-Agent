@@ -116,7 +116,7 @@ export default function EmergencyInfo() {
           <View style={[styles.privacy, { backgroundColor: theme.card, borderColor: theme.border }]}>
             <Ionicons name="lock-closed-outline" size={18} color={accent} />
             <Text style={[styles.privacyText, { color: theme.subtext }]} maxFontSizeMultiplier={1.3}>
-              This stays on your phone. It is never uploaded. Fill in what you are comfortable with.
+              This stays on your phone and is never uploaded. Show this to someone who is helping you — GoGuide does not notify your contacts automatically.
             </Text>
           </View>
 

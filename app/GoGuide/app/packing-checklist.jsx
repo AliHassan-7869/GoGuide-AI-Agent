@@ -17,6 +17,7 @@ import { CreateTripContext } from "../context/CreateTripContext";
 import { TouchableOpacity } from "../Components/ui/Touchable";
 import { goBack } from "../Components/utils/navigation";
 const STORAGE_PREFIX = "@goguide_packing_list_v1_";
+const PROFILE_DEFAULT_KEY = "@goguide_packing_list_v1_global_adventure";
 
 const CATEGORIES = [
   { id: "all", label: "All", icon: "apps-outline" },
@@ -98,7 +99,11 @@ export default function PackingChecklist() {
       setLoadingItems(true);
       setLoadError(false);
       try {
-        const stored = await AsyncStorage.getItem(storageKey);
+        let stored = await AsyncStorage.getItem(storageKey);
+        // If this trip has no saved packing list yet, inherit the user's saved Profile packing list
+        if (!stored && storageKey !== PROFILE_DEFAULT_KEY) {
+          stored = await AsyncStorage.getItem(PROFILE_DEFAULT_KEY);
+        }
         if (stored) {
           const parsed = JSON.parse(stored);
           if (!cancelled && Array.isArray(parsed) && parsed.length > 0) {
@@ -117,11 +122,15 @@ export default function PackingChecklist() {
     };
   }, [storageKey, reloadKey]);
 
-  // Persist items on modification
+  // Persist items on modification (also updates the reusable Profile template for future trips)
   const saveItems = async (updated) => {
     setItems(updated);
     try {
-      await AsyncStorage.setItem(storageKey, JSON.stringify(updated));
+      const serialized = JSON.stringify(updated);
+      await AsyncStorage.setItem(storageKey, serialized);
+      if (storageKey !== PROFILE_DEFAULT_KEY) {
+        await AsyncStorage.setItem(PROFILE_DEFAULT_KEY, serialized);
+      }
     } catch (e) {
       console.warn("Could not save packing items:", e);
     }

@@ -65,3 +65,5 @@ Unlock once Pro subscriptions cover external API costs:
    - Keep Gemini Flash for Free-tier speed; route Pro-tier users to a higher-reasoning model (e.g., Gemini Pro) for complex multi-city trips.
 5. **Custom Domain & Branded Auth Emails:**
    - Configure a custom domain (e.g., `goguide.ai`), enable Custom SMTP (Resend / Brevo) in Firebase Auth for `noreply@goguide.ai`, and connect a branded Firebase Auth Action URL (`auth.goguide.ai`).
+6. **Emergency SOS (Real-Time Location Alert to Emergency Contacts):**
+   - Optional 1-tap SOS trigger that shares the traveler's live GPS coordinates with their saved Emergency Contacts via SMS or backend alert (requires dedicated SMS/location permissions, explicit opt-in consent, and Play Store policy review — intentionally deferred from v1.0).

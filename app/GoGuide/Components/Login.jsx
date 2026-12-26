@@ -73,10 +73,10 @@ export default function Login() {
         resizeMode="cover"
       />
 
-      {/* Smooth Gradient Overlay for text readability */}
+      {/* Smooth Gradient Overlay — keeps the upper 55% coastline crystal clear and darkens only the lower area behind text */}
       <LinearGradient
-        colors={["transparent", "rgba(0,0,0,0.55)", "rgba(0,0,0,0.9)", Palette.black]}
-        locations={[0, 0.4, 0.8, 1]}
+        colors={["transparent", "transparent", "rgba(0,0,0,0.55)", "rgba(0,0,0,0.92)"]}
+        locations={[0, 0.55, 0.82, 1]}
         style={StyleSheet.absoluteFill}
       />
 
@@ -96,8 +96,8 @@ export default function Login() {
 
         {/* Tagline */}
         <Text style={styles.subtitle}>
-          Discover your next adventure effortlessly.{"\n"}
-          Personalized itineraries at your fingertips.
+          Explore the world your way.{"\n"}
+          Tailored trips at your fingertips.
         </Text>
 
         {/* Premium Get Started Button */}
