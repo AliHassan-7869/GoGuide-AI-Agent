@@ -33,6 +33,11 @@ from ai_safety import (
 from curated_destinations import get_curated_plan
 from entitlements_store import EntitlementsStore, QuotaExceededError
 from http_hardening import BodySizeLimitMiddleware, SecurityHeadersMiddleware
+from live_pricing import (
+    apply_live_prices_to_plan,
+    fetch_live_prices,
+    format_live_prices_for_prompt,
+)
 from travel_essentials import (
     get_visa_guidelines,
     get_seasonal_events,
@@ -752,12 +757,14 @@ def generate_plan(request: TravelRequest, http_request: Request, client_id: str 
                 entitlements_store.commit_trip_usage(uid, cost_type, request.trip_id)
             return curated_response
 
+    live_prices = fetch_live_prices(destination, request.days, budget, request.origin)
+    live_price_note = format_live_prices_for_prompt(live_prices)
     trip_input = user_data_block(
         {"destination": destination, "budget": budget, "themes": categories, "requested_places": interests}
     )
     multi_city_note = _multi_city_prompt_guidance(destination, request.cities_count)
     prompt = f"""Plan a {request.days}-day trip for the destination and budget in user_data.
-If themes are given, focus heavily on them. If requested_places are given, include them in the itinerary.{multi_city_note}
+If themes are given, focus heavily on them. If requested_places are given, include them in the itinerary.{multi_city_note}{live_price_note}
 {trip_input}
 Return ONLY valid JSON with this structure:
 {{
@@ -844,6 +851,7 @@ Return ONLY valid JSON with this structure:
         budget=budget,
         duration=f"{request.days} Days {max(1, request.days - 1)} Nights",
     )
+    apply_live_prices_to_plan(plan_data, live_prices)
 
     response_payload = {
         "status": "success",
@@ -942,12 +950,14 @@ def run_deep_plan_background(job_id: str, payload: dict, owner: str = ""):
         except Exception as e:
             logger.warning("LangGraph orchestrator failed for deep plan %s: %s; falling back to direct synthesis", job_id, e)
 
+    live_prices = fetch_live_prices(destination, days, budget, payload.get("origin"))
+    live_price_note = format_live_prices_for_prompt(live_prices)
     trip_input = user_data_block(
         {"destination": destination, "budget": budget, "themes": categories, "requested_places": interests}
     )
     multi_city_note = _multi_city_prompt_guidance(destination, int(payload.get("cities_count") or 1))
     prompt = f"""Generate a deeply comprehensive, premium {days}-day travel guide and itinerary for the destination and budget in user_data.
-If themes are given, focus heavily on them. If requested_places are given, include them in the itinerary.{multi_city_note}
+If themes are given, focus heavily on them. If requested_places are given, include them in the itinerary.{multi_city_note}{live_price_note}
 {trip_input}
 Return ONLY valid JSON matching this exact structure:
 {{
@@ -1032,6 +1042,7 @@ Return ONLY valid JSON matching this exact structure:
         pin_request_fields(
             plan_data, destination=destination, budget=budget, duration=f"{days} Days {max(1, days - 1)} Nights"
         )
+        apply_live_prices_to_plan(plan_data, live_prices)
 
         with _DEEP_LOCK:
             _DEEP_JOBS[job_id] = {
