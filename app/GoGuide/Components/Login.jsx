@@ -69,7 +69,7 @@ export default function Login() {
       {/* Immersive Full-Screen Background Image */}
       <Image
         source={require("../assets/images/login.jpg")}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFillObject, { width: "100%", height: "100%" }]}
         resizeMode="cover"
       />
 
