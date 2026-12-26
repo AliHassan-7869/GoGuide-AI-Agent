@@ -56,8 +56,8 @@ describe("Trip actions sheet", () => {
   it("lists every action", async () => {
     await openMenu();
     for (const label of [
-      "Download PDF", "Printable itinerary", "Share trip", "Add to calendar", "Save to My Bookings",
-      "Packing list", "Live safety alerts", "Explore destinations", "Plan a new trip", "Delete this trip",
+      "Download PDF", "Share trip", "Add to calendar", "Save to My Bookings",
+      "Packing list", "Live safety alerts", "Delete this trip",
     ]) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
@@ -76,9 +76,5 @@ describe("Trip actions sheet", () => {
     await fireEvent.press(screen.getByLabelText("Live safety alerts"));
     await act(async () => { jest.advanceTimersByTime(200); });
     expect(mockPush).toHaveBeenLastCalledWith("/safety-alerts");
-    await fireEvent.press(await screen.findByLabelText("More trip actions"));
-    await fireEvent.press(screen.getByLabelText("Explore destinations"));
-    await act(async () => { jest.advanceTimersByTime(200); });
-    expect(mockPush).toHaveBeenLastCalledWith("/(tabs)/discover");
   });
 });

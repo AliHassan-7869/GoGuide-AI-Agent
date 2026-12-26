@@ -10,7 +10,9 @@ import { useBackDismiss } from "../../hooks/useBackDismiss";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { auth, db } from "../../Configs/FirebaseConfig";
-import { collection, query, where, getDocs, orderBy, limit, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, orderBy, limit, addDoc, deleteDoc, doc, setDoc, updateDoc } from "firebase/firestore";
+import * as Crypto from "expo-crypto";
+import { publicPlan, resolveShareId } from "../../Components/utils/shareTrip";
 import * as Haptics from "expo-haptics";
 import { Colors } from "../../Components/constants/constants";
 import { styles } from "../../Components/MyTrips/mytrip.styles";
@@ -197,6 +199,20 @@ export default function MyTrip() {
   const [undoCountdown, setUndoCountdown] = useState(5);
   const undoTimerRef = useRef(null);
   const undoIntervalRef = useRef(null);
+
+  // Footer toast for trip deletion / quick status notices (bottom of screen, never middle popup)
+  const [footerToast, setFooterToast] = useState(null);
+  const footerToastTimerRef = useRef(null);
+  const showFooterToast = useCallback((message) => {
+    if (footerToastTimerRef.current) clearTimeout(footerToastTimerRef.current);
+    setFooterToast(message);
+    footerToastTimerRef.current = setTimeout(() => {
+      setFooterToast(null);
+    }, 3500);
+  }, []);
+  useEffect(() => () => {
+    if (footerToastTimerRef.current) clearTimeout(footerToastTimerRef.current);
+  }, []);
 
   // Smooth Shimmer pulse animation for skeleton loading
   const pulseAnim = useMemo(() => new Animated.Value(0.3), []);
@@ -544,7 +560,7 @@ export default function MyTrip() {
             await AsyncStorage.removeItem('@goguide_cached_trip');
           }
         }
-        Alert.alert("Trip Deleted", `Your trip to "${destTitle}" has been deleted.`);
+        showFooterToast(`Trip to "${destTitle}" deleted`);
       } catch (e) {
         __DEV__ && console.log("Error deleting trip:", e);
         Alert.alert("Delete Failed", "Could not delete this trip. Please try again.");
@@ -767,13 +783,60 @@ export default function MyTrip() {
   };
 
 
+  // Direct native Share Sheet (WhatsApp, Instagram, Messages, Copy) for "Share trip"
+  const handleDirectShareTrip = async () => {
+    if (!plan) return;
+    if (Platform.OS === "web") {
+      setShowShareModal(true);
+      return;
+    }
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+    const dest = plan.destination || tripData?.destination || "Destination";
+    let shareUrl = "https://dist-seven-tau-79.vercel.app";
+    try {
+      const id = await resolveShareId(activeTripId || "current-trip", {
+        storage: AsyncStorage,
+        randomBytes: (n) => Crypto.getRandomBytes(n),
+      });
+      if (id) {
+        shareUrl = `https://dist-seven-tau-79.vercel.app/trip/${id}`;
+        const uid = auth.currentUser?.uid;
+        if (uid) {
+          setDoc(doc(db, "SharedTrips", id), {
+            id,
+            userId: uid,
+            destination: dest,
+            plan: publicPlan(plan),
+            updatedAt: new Date().toISOString(),
+          }).catch(() => {});
+        }
+      }
+    } catch {}
+    try {
+      const shareMessage =
+        `✈️ Check out my trip to ${dest} on GoGuide!\n\n` +
+        `📅 Duration: ${plan.duration || "Multi-Day"}\n` +
+        `👥 Travelers: ${plan.traveler || "Explorer"}\n` +
+        `💰 Budget: ${plan.budget || "Curated"}\n\n` +
+        `🔗 View Full Itinerary:\n${shareUrl}`;
+      await Share.share({
+        title: `Trip to ${dest} - GoGuide`,
+        message: shareMessage,
+      });
+    } catch (e) {
+      __DEV__ && console.log("Share error:", e);
+    }
+  };
+
   // "Trip actions" sheet: the rows are plain data and the chosen action runs from the tap handler
   // (never while rendering), so none of these handlers is created or read during render.
   const runMoreAction = (action) => {
     switch (action) {
       case "pdf": return handleDirectDownloadPDF();
       case "print": return setShowPrintModal(true);
-      case "share": return setShowShareModal(true);
+      case "share": return handleDirectShareTrip();
       case "calendar": return addToCalendar();
       case "bookings": return handleSaveToBookings();
       case "packing": return router.push("/packing-checklist");
@@ -1289,6 +1352,12 @@ export default function MyTrip() {
             onDeleteTrip={handleDeleteTrip}
           />
         </ScrollView>
+        {footerToast && (
+          <View style={[styles.undoSnackbar, { bottom: insets.bottom + 76 }]} accessibilityLiveRegion="polite">
+            <Ionicons name="checkmark-circle" size={18} color={Palette.success} style={{ marginRight: 8 }} />
+            <Text style={[styles.undoSnackbarText, { flex: 1 }]} numberOfLines={2}>{footerToast}</Text>
+          </View>
+        )}
       </View>
     );
   }
@@ -2654,7 +2723,7 @@ export default function MyTrip() {
 
       {/* Floating 5-Second Undo Snackbar for Deleted Activities */}
       {undoSnackbar && (
-        <Animated.View style={[styles.undoSnackbar, { bottom: insets.bottom + 70 }]}>
+        <Animated.View style={[styles.undoSnackbar, { bottom: insets.bottom + 76 }]}>
           <Text style={styles.undoSnackbarText}>
             Activity deleted ({undoCountdown}s)
           </Text>
@@ -2666,6 +2735,14 @@ export default function MyTrip() {
             <Text style={styles.undoSnackbarBtnText}>Undo</Text>
           </TouchableOpacity>
         </Animated.View>
+      )}
+
+      {/* Footer Toast for Deleted Trip (bottom of screen) */}
+      {!undoSnackbar && footerToast && (
+        <View style={[styles.undoSnackbar, { bottom: insets.bottom + 76 }]} accessibilityLiveRegion="polite">
+          <Ionicons name="checkmark-circle" size={18} color={Palette.success} style={{ marginRight: 8 }} />
+          <Text style={[styles.undoSnackbarText, { flex: 1 }]} numberOfLines={2}>{footerToast}</Text>
+        </View>
       )}
 
       {/* Printable / Formatted Itinerary Modal */}
@@ -2740,14 +2817,11 @@ export default function MyTrip() {
             <ScrollView showsVerticalScrollIndicator={false} bounces={false}>
             {[
               { icon: "download-outline", label: "Download PDF", color: Palette.success, action: "pdf" },
-              { icon: "document-text-outline", label: "Printable itinerary", color: theme.text, action: "print" },
               { icon: "share-social-outline", label: "Share trip", color: Palette.sky, action: "share" },
               { icon: "calendar-outline", label: "Add to calendar", color: Palette.skyDark, action: "calendar" },
               { icon: "ticket-outline", label: "Save to My Bookings", color: Palette.purple, action: "bookings" },
               { icon: "bag-check-outline", label: "Packing list", color: Palette.purple, action: "packing" },
               { icon: "shield-checkmark-outline", label: "Live safety alerts", color: Palette.danger, action: "safety" },
-              { icon: "compass-outline", label: "Explore destinations", color: Colors.PRIMARY, action: "explore" },
-              { icon: "add-circle-outline", label: "Plan a new trip", color: Colors.PRIMARY, action: "newtrip" },
               { icon: "trash-outline", label: "Delete this trip", color: Palette.danger, danger: true, action: "delete" },
             ].map((item) => (
               <TouchableOpacity
