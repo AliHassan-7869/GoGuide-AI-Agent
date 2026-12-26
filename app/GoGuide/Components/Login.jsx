@@ -16,9 +16,6 @@ export default function Login() {
   const reduceMotion = useReduceMotion();
   const { setEntitlements } = useContext(CreateTripContext) || {};
   const [guestLoading, setGuestLoading] = useState(false);
-  // Use native system font on Android so OTA font-cache quirks can never blank out the hero title/CTA
-  const boldFont = Platform.OS === "android" ? undefined : "Outfit-Bold";
-  const regularFont = Platform.OS === "android" ? undefined : "Outfit-Regular";
 
   const handleGuestContinue = async () => {
     if (guestLoading) return;
@@ -95,10 +92,10 @@ export default function Login() {
         ]}
       >
         {/* Logo/Title */}
-        <Text style={[styles.title, { fontFamily: boldFont, fontWeight: boldFont ? undefined : "800" }]}>GoGuide</Text>
+        <Text style={styles.title}>GoGuide</Text>
 
         {/* Tagline */}
-        <Text style={[styles.subtitle, { fontFamily: regularFont, fontWeight: regularFont ? undefined : "500" }]}>
+        <Text style={styles.subtitle}>
           Explore the world your way.{"\n"}
           Tailored trips at your fingertips.
         </Text>
@@ -112,7 +109,7 @@ export default function Login() {
           disabled={guestLoading}
           onPress={() => router.push("/auth/sign-in")}
         >
-          <Text style={[styles.buttonText, { fontFamily: boldFont, fontWeight: boldFont ? undefined : "800" }]}>Get Started</Text>
+          <Text style={styles.buttonText}>Get Started</Text>
         </TouchableOpacity>
 
         {/* Continue as Guest (2 Free Trips) */}
@@ -149,10 +146,13 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 48, // Even larger and more striking
-    fontFamily: "Outfit-Bold",
-    color: Colors.WHITE || Palette.white,
+    ...Platform.select({
+      android: { fontWeight: "700" },
+      default: { fontFamily: "Outfit-Bold" },
+    }),
+    color: Palette.white,
     marginBottom: 10,
-    letterSpacing: 2, // Wider, elegant tracking
+    letterSpacing: 1.5,
     textAlign: "center",
     textShadowColor: "rgba(0, 0, 0, 0.5)",
     textShadowOffset: { width: 0, height: 4 },
@@ -160,13 +160,16 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: 16,
-    fontFamily: "Outfit-Regular",
-    color: "rgba(255, 255, 255, 0.85)", // Whiter, crisper subtitle
+    ...Platform.select({
+      android: { fontWeight: "500" },
+      default: { fontFamily: "Outfit-Regular" },
+    }),
+    color: "rgba(255, 255, 255, 0.9)",
     textAlign: "center",
     lineHeight: 26,
-    marginBottom: 45,
+    marginBottom: 42,
     paddingHorizontal: 10,
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
   },
   buttonContainer: {
     width: "100%",
@@ -205,7 +208,10 @@ const styles = StyleSheet.create({
   buttonText: {
     color: Colors.PRIMARY || Palette.brand, // App theme color for text
     fontSize: 18,
-    fontFamily: "Outfit-Bold",
+    ...Platform.select({
+      android: { fontWeight: "700" },
+      default: { fontFamily: "Outfit-Bold" },
+    }),
     letterSpacing: 1,
     textTransform: "uppercase", // Uppercase pushes modern aesthetic
   },
