@@ -45,7 +45,7 @@ export default function Index() {
       setUser(u);
       setAuthReady(true);
     });
-    const timer = setTimeout(() => setSplashHoldDone(true), 550);
+    const timer = setTimeout(() => setSplashHoldDone(true), 1200);
     return () => {
       unsub();
       clearTimeout(timer);
