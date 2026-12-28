@@ -3,7 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import React, { useContext, useState } from "react";
-import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Colors } from "../constants/constants";
 import { Radius, Typography, useTheme, Palette } from "../constants/theme";
 import FadeInView from "../ui/FadeInView";
@@ -165,7 +165,6 @@ export default function StartNewTripCard({ userTrips = [], onSelectTrip, onDelet
   const theme = useTheme();
   const { setTripData } = useContext(CreateTripContext);
   const [liveRouteConfig, setLiveRouteConfig] = useState(null);
-  const [vibeQuery, setVibeQuery] = useState("");
 
   const activeAccent = Colors.PRIMARY || Palette.brand;
 
@@ -450,148 +449,75 @@ export default function StartNewTripCard({ userTrips = [], onSelectTrip, onDelet
         ))}
       </ScrollView>
 
-      {/* 3. EXPLORE BY VIBE (CATEGORIES + CUSTOM SEARCH) */}
+      {/* 3. EXPLORE BY VIBE (CATEGORIES) */}
       <View style={styles.sectionHeaderRow}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Ionicons name="compass-outline" size={18} color={activeAccent} style={{ marginRight: 6 }} />
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Explore by Vibe</Text>
         </View>
-        <Text style={[styles.sectionSubtitle, { color: theme.subtext }]}>Tap or search</Text>
-      </View>
-
-      <View
-        style={[
-          styles.vibeSearchBox,
-          { backgroundColor: theme.card, borderColor: theme.border },
-        ]}
-      >
-        <Ionicons name="search-outline" size={18} color={theme.subtext} />
-        <TextInput
-          placeholder="Search any vibe (e.g. street food, waterfalls)"
-          placeholderTextColor={theme.isDark ? Palette.slate500 : Palette.slate400}
-          value={vibeQuery}
-          onChangeText={setVibeQuery}
-          onSubmitEditing={() => {
-            const clean = vibeQuery.trim();
-            if (clean.length < 2) return;
-            triggerHaptic();
-            const matched = TRAVEL_VIBES.find(
-              (v) =>
-                v.label.toLowerCase().includes(clean.toLowerCase()) ||
-                v.category.toLowerCase().includes(clean.toLowerCase())
-            );
-            if (matched) {
-              handleNavigate(matched.route);
-              return;
-            }
-            setTripData((prev) => ({ ...(prev || {}), customVibe: clean }));
-            router.push({ pathname: "/create-trip/search-place", params: { vibe: clean } });
-          }}
-          returnKeyType="search"
-          selectionColor={activeAccent}
-          style={[styles.vibeSearchInput, { color: theme.text }]}
-          accessibilityLabel="Search custom travel vibe"
-        />
-        {vibeQuery.trim().length > 0 ? (
-          <TouchableOpacity
-            onPress={() => setVibeQuery("")}
-            accessibilityRole="button"
-            accessibilityLabel="Clear vibe search"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Ionicons name="close-circle" size={18} color={theme.subtext} />
-          </TouchableOpacity>
-        ) : null}
-        {vibeQuery.trim().length >= 2 ? (
-          <TouchableOpacity
-            onPress={() => {
-              const clean = vibeQuery.trim();
-              triggerHaptic();
-              setTripData((prev) => ({ ...(prev || {}), customVibe: clean }));
-              router.push({ pathname: "/create-trip/search-place", params: { vibe: clean } });
-            }}
-            style={[styles.vibeGoBtn, { backgroundColor: activeAccent }]}
-            accessibilityRole="button"
-            accessibilityLabel={`Plan a ${vibeQuery.trim()} trip`}
-          >
-            <Text style={styles.vibeGoText}>Go</Text>
-          </TouchableOpacity>
-        ) : null}
+        <Text style={[styles.sectionSubtitle, { color: theme.subtext }]}>Tap to browse</Text>
       </View>
 
       <FadeInView index={3} style={styles.vibesGrid}>
-        {(() => {
-          const q = vibeQuery.trim().toLowerCase();
-          const filtered = q
-            ? TRAVEL_VIBES.filter(
-                (v) =>
-                  v.label.toLowerCase().includes(q) ||
-                  v.category.toLowerCase().includes(q)
-              )
-            : TRAVEL_VIBES;
-          const rows = [];
-          for (let i = 0; i < filtered.length; i += 2) {
-            rows.push(filtered.slice(i, i + 2));
-          }
-          return (
-            <>
-              {rows.map((row, rowIdx) => (
-                <View key={`vibe-row-${rowIdx}`} style={styles.vibeRow}>
-                  {row.map((vibe) => (
-                    <TouchableOpacity
-                      key={vibe.id}
-                      style={[
-                        styles.vibeCard,
-                        { backgroundColor: theme.card, borderColor: theme.border },
-                      ]}
-                      onPress={() => handleNavigate(vibe.route)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Browse ${vibe.label}`}
-                      activeOpacity={0.7}
-                    >
-                      <View style={[styles.vibeIconWrap, { backgroundColor: activeAccent + "14" }]}>
-                        <Ionicons name={vibe.icon} size={18} color={activeAccent} />
-                      </View>
-                      <Text style={[styles.vibeText, { color: theme.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
-                        {vibe.label}
-                      </Text>
-                      <Ionicons
-                        name="chevron-forward"
-                        size={14}
-                        color={theme.subtext}
-                        style={{ marginLeft: "auto" }}
-                      />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              ))}
-              {q.length >= 2 && filtered.length === 0 ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    const clean = vibeQuery.trim();
-                    triggerHaptic();
-                    setTripData((prev) => ({ ...(prev || {}), customVibe: clean }));
-                    router.push({ pathname: "/create-trip/search-place", params: { vibe: clean } });
-                  }}
-                  style={[
-                    styles.vibeCard,
-                    { backgroundColor: theme.badgeBg, borderColor: activeAccent },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Plan a trip for ${vibeQuery.trim()}`}
-                >
-                  <View style={[styles.vibeIconWrap, { backgroundColor: activeAccent + "20" }]}>
-                    <Ionicons name="sparkles-outline" size={18} color={activeAccent} />
-                  </View>
-                  <Text style={[styles.vibeText, { color: theme.text, flex: 1 }]} numberOfLines={1}>
-                    Plan &ldquo;{vibeQuery.trim()}&rdquo; trip
-                  </Text>
-                  <Ionicons name="arrow-forward" size={16} color={activeAccent} />
-                </TouchableOpacity>
-              ) : null}
-            </>
-          );
-        })()}
+        {/* Row 1: Beaches & Mountains */}
+        <View style={styles.vibeRow}>
+          {TRAVEL_VIBES.slice(0, 2).map((vibe) => (
+            <TouchableOpacity
+              key={vibe.id}
+              style={[
+                styles.vibeCard,
+                { backgroundColor: theme.card, borderColor: theme.border },
+              ]}
+              onPress={() => handleNavigate(vibe.route)}
+              accessibilityRole="button"
+              accessibilityLabel={`Browse ${vibe.label}`}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.vibeIconWrap, { backgroundColor: activeAccent + "14" }]}>
+                <Ionicons name={vibe.icon} size={18} color={activeAccent} />
+              </View>
+              <Text style={[styles.vibeText, { color: theme.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                {vibe.label}
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={14}
+                color={theme.subtext}
+                style={{ marginLeft: "auto" }}
+              />
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Row 2: Historic Cities & Forest */}
+        <View style={styles.vibeRow}>
+          {TRAVEL_VIBES.slice(2, 4).map((vibe) => (
+            <TouchableOpacity
+              key={vibe.id}
+              style={[
+                styles.vibeCard,
+                { backgroundColor: theme.card, borderColor: theme.border },
+              ]}
+              onPress={() => handleNavigate(vibe.route)}
+              accessibilityRole="button"
+              accessibilityLabel={`Browse ${vibe.label}`}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.vibeIconWrap, { backgroundColor: activeAccent + "14" }]}>
+                <Ionicons name={vibe.icon} size={18} color={activeAccent} />
+              </View>
+              <Text style={[styles.vibeText, { color: theme.text }]} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+                {vibe.label}
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={14}
+                color={theme.subtext}
+                style={{ marginLeft: "auto" }}
+              />
+            </TouchableOpacity>
+          ))}
+        </View>
       </FadeInView>
 
       {/* 4. TRENDING DESTINATIONS SLIDER */}

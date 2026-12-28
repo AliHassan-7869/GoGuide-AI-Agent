@@ -1,6 +1,6 @@
-import { View, Text, StyleSheet, FlatList, Image, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Image, ScrollView, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { CreateTripContext } from '../context/CreateTripContext';
 import { Colors } from '../Components/constants/constants';
@@ -10,8 +10,10 @@ import {
   DESTINATIONS,
   DESTINATION_CATEGORIES,
   DEFAULT_HD_TRAVEL_IMAGE,
+  getDestinationImage,
   sanitizeImageUrl,
 } from '../Components/constants/Destinations';
+import { fetchPlacesAutocomplete } from '../Configs/AiModel';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import FavoriteHeartButton from '../Components/FavoriteHeartButton';
 
@@ -40,6 +42,18 @@ export default function Explore() {
 
   const [activeCategory, setActiveCategory] = useState(isKnownCategory(category) ? category : "all");
   const [topRatedFirst, setTopRatedFirst] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [acResults, setAcResults] = useState([]);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const searchTimeoutRef = useRef(null);
+  const searchAbortRef = useRef(null);
+  const sessionTokenRef = useRef("");
+
+  useEffect(() => {
+    if (!searchQuery || !sessionTokenRef.current) {
+      sessionTokenRef.current = `ex_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+  }, [searchQuery]);
 
   // Follow the ?category= link when it changes (e.g. arriving from a category tile). Adjusting state
   // while rendering, keyed on the previous value, avoids an extra render pass from an effect.
@@ -52,12 +66,69 @@ export default function Explore() {
   const activeInfo = DESTINATION_CATEGORIES.find((c) => c.id === activeCategory);
 
   const visibleDestinations = useMemo(() => {
-    const filtered = activeCategory === "all"
+    const byCat = activeCategory === "all"
       ? DESTINATIONS
       : DESTINATIONS.filter((d) => d.category === activeCategory);
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = q
+      ? byCat.filter((d) => String(d.title || "").toLowerCase().includes(q))
+      : byCat;
     if (!topRatedFirst) return filtered;
     return [...filtered].sort((a, b) => parseFloat(b.rating) - parseFloat(a.rating));
-  }, [activeCategory, topRatedFirst]);
+  }, [activeCategory, topRatedFirst, searchQuery]);
+
+  const handleSearchChange = (text) => {
+    setSearchQuery(text);
+    setDropdownOpen(true);
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    try {
+      searchAbortRef.current?.abort();
+    } catch {}
+
+    const clean = text.trim();
+    if (clean.length < 2) {
+      setAcResults([]);
+      return;
+    }
+
+    searchTimeoutRef.current = setTimeout(async () => {
+      const controller = new AbortController();
+      searchAbortRef.current = controller;
+      try {
+        const vibeHint = activeCategory !== "all" && activeInfo?.label ? `${clean} ${activeInfo.label.toLowerCase()}` : clean;
+        const primary = await fetchPlacesAutocomplete(clean, sessionTokenRef.current, controller.signal);
+        if (Array.isArray(primary) && primary.length > 0) {
+          setAcResults(primary);
+        } else if (vibeHint !== clean) {
+          const fallback = await fetchPlacesAutocomplete(vibeHint, sessionTokenRef.current, controller.signal);
+          setAcResults(Array.isArray(fallback) ? fallback : []);
+        } else {
+          setAcResults([]);
+        }
+      } catch (err) {
+        if (err?.name !== "AbortError") {
+          setAcResults([]);
+        }
+      }
+    }, 280);
+  };
+
+  const selectAutocompletePlace = (item) => {
+    const label = item.description || item.display_name || [item.city, item.subtitle].filter(Boolean).join(", ");
+    if (!label) return;
+    const lat = parseFloat(item.lat);
+    const lon = parseFloat(item.lon);
+    setDropdownOpen(false);
+    setAcResults([]);
+    setSearchQuery("");
+    selectDestination({
+      title: label,
+      lat: Number.isFinite(lat) ? lat : null,
+      lon: Number.isFinite(lon) ? lon : null,
+      image: getDestinationImage(label),
+      rating: "4.8",
+    });
+  };
 
   const selectDestination = (dest) => {
     setTripData((prev) => ({
@@ -127,9 +198,92 @@ export default function Explore() {
         </ScrollView>
       </View>
 
+      <View style={styles.searchSection}>
+        <View style={[styles.searchBox, { backgroundColor: theme.card, borderColor: theme.border }]}>
+          <Ionicons name="search-outline" size={18} color={theme.subtext} />
+          <TextInput
+            placeholder={
+              activeCategory !== "all" && activeInfo?.label
+                ? `Search ${activeInfo.label.toLowerCase()} cities or places...`
+                : "Search cities, beaches, or places..."
+            }
+            placeholderTextColor={theme.isDark ? Palette.slate500 : Palette.slate400}
+            value={searchQuery}
+            onFocus={() => setDropdownOpen(true)}
+            onChangeText={handleSearchChange}
+            returnKeyType="search"
+            selectionColor={activeAccent}
+            style={[styles.searchInput, { color: theme.text }]}
+            accessibilityLabel="Search destinations in this vibe"
+          />
+          {searchQuery.length > 0 ? (
+            <TouchableOpacity
+              onPress={() => {
+                setSearchQuery("");
+                setAcResults([]);
+                setDropdownOpen(false);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Clear destination search"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="close-circle" size={18} color={theme.subtext} />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {dropdownOpen && searchQuery.trim().length >= 2 && (
+          <View style={[styles.dropdown, { backgroundColor: theme.card, borderColor: theme.border }]}>
+            {acResults.map((item, idx) => {
+              const cityTitle = item.city || (item.description || "").split(",")[0].trim();
+              const subtitle = item.subtitle || (item.description || "").split(",").slice(1).join(",").trim();
+              return (
+                <TouchableOpacity
+                  key={String(item.placeId || idx)}
+                  onPress={() => selectAutocompletePlace(item)}
+                  style={[styles.dropdownItem, { borderBottomColor: theme.border }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Select ${cityTitle}${subtitle ? `, ${subtitle}` : ""}`}
+                >
+                  <Ionicons name="location-outline" size={18} color={activeAccent} style={{ marginRight: 10 }} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.dropdownCity, { color: theme.text }]} numberOfLines={1}>
+                      {cityTitle}
+                    </Text>
+                    {subtitle ? (
+                      <Text style={[styles.dropdownSubtitle, { color: theme.subtext }]} numberOfLines={1}>
+                        {subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+            <TouchableOpacity
+              onPress={() =>
+                selectAutocompletePlace({
+                  city: searchQuery.trim(),
+                  subtitle: "",
+                  description: searchQuery.trim(),
+                })
+              }
+              style={[styles.dropdownItem, { borderBottomWidth: 0 }]}
+              accessibilityRole="button"
+              accessibilityLabel={`Plan trip to ${searchQuery.trim()}`}
+            >
+              <Ionicons name="sparkles-outline" size={16} color={activeAccent} style={{ marginRight: 10 }} />
+              <Text style={[styles.dropdownSubtitle, { color: activeAccent, flex: 1 }]} numberOfLines={1}>
+                Plan trip to &ldquo;{searchQuery.trim()}&rdquo;
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+
       <FlatList
         data={visibleDestinations}
         keyExtractor={(item) => item.id}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.listContainer, { paddingBottom: insets.bottom + 84 }]}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
@@ -297,5 +451,48 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit-Bold",
     fontSize: 13,
     marginLeft: 4,
+  },
+  searchSection: {
+    paddingHorizontal: 16,
+    marginBottom: 10,
+    zIndex: 20,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 44,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Outfit-Regular",
+    paddingVertical: 8,
+  },
+  dropdown: {
+    marginTop: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    overflow: "hidden",
+    elevation: 4,
+  },
+  dropdownItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  dropdownCity: {
+    fontSize: 14,
+    fontFamily: "Outfit-Bold",
+  },
+  dropdownSubtitle: {
+    fontSize: 12,
+    fontFamily: "Outfit-Regular",
+    marginTop: 1,
   },
 });
