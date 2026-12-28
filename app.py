@@ -1298,7 +1298,7 @@ def places_autocomplete(
     if len(clean_q) < 2:
         return {"status": "success", "source": "none", "suggestions": []}
 
-    cache_k = f"places:ac:{clean_q.lower()}"
+    cache_k = f"places:ac:en:{clean_q.lower()}"
     cached_raw = _redis_cache_get(cache_k)
     if cached_raw:
         try:
@@ -1314,6 +1314,7 @@ def places_autocomplete(
             params = {
                 "input": clean_q,
                 "types": "(cities)",
+                "language": "en",
                 "key": google_key,
             }
             clean_token = sanitize_input(session_token, 128)
@@ -1354,9 +1355,13 @@ def places_autocomplete(
                 "q": clean_q,
                 "format": "jsonv2",
                 "addressdetails": 1,
+                "accept-language": "en",
                 "limit": 6,
             },
-            headers={"User-Agent": "GoGuide/1.0 (travel-planner)"},
+            headers={
+                "User-Agent": "GoGuide/1.0 (travel-planner)",
+                "Accept-Language": "en",
+            },
             timeout=4,
         )
         nom_resp.raise_for_status()

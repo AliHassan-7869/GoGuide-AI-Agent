@@ -70,6 +70,67 @@ const POPULAR_DESTINATIONS = [
   },
 ];
 
+function CityDropdown({ results, queryText, onSelect, theme, activeAccent }) {
+  return (
+    <View
+      style={[
+        styles.departureDropdown,
+        { backgroundColor: theme.card, borderColor: theme.border },
+      ]}
+    >
+      {results.map((item, idx) => {
+        const cityTitle = item.city || (item.description || item.display_name || "").split(",")[0].trim();
+        const subtitle = item.subtitle || (item.description || item.display_name || "").split(",").slice(1).join(",").trim();
+        return (
+          <TouchableOpacity
+            key={String(item.placeId || item.place_id || idx)}
+            onPress={() => onSelect(item)}
+            style={[styles.resultItem, { borderBottomColor: theme.border }]}
+            accessibilityRole="button"
+            accessibilityLabel={`Select ${cityTitle}${subtitle ? `, ${subtitle}` : ""}`}
+          >
+            <Ionicons
+              name="location-outline"
+              size={18}
+              color={activeAccent}
+              style={{ marginRight: 10 }}
+            />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.resultCity, { color: theme.text }]} numberOfLines={1}>
+                {cityTitle}
+              </Text>
+              {subtitle ? (
+                <Text style={[styles.resultSubtitle, { color: theme.subtext }]} numberOfLines={1}>
+                  {subtitle}
+                </Text>
+              ) : null}
+            </View>
+          </TouchableOpacity>
+        );
+      })}
+      {String(queryText || "").trim().length >= 2 ? (
+        <TouchableOpacity
+          onPress={() =>
+            onSelect({
+              city: String(queryText).trim(),
+              subtitle: "",
+              description: String(queryText).trim(),
+            })
+          }
+          style={[styles.resultItem, { borderBottomWidth: 0 }]}
+          accessibilityRole="button"
+          accessibilityLabel={`More options: use ${String(queryText).trim()}`}
+        >
+          <Ionicons name="search-outline" size={16} color={theme.subtext} style={{ marginRight: 10 }} />
+          <Text style={[styles.resultSubtitle, { color: theme.subtext, flex: 1 }]} numberOfLines={1}>
+            More options: Use &ldquo;{String(queryText).trim()}&rdquo;
+          </Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
 export default function SearchPlace() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -487,62 +548,7 @@ export default function SearchPlace() {
 
           {/* DEPARTURE CITY GOOGLE-STYLE AUTOCOMPLETE DROPDOWN */}
           {activeField === "from" && results.length > 0 && (
-            <View
-              style={[
-                styles.departureDropdown,
-                { backgroundColor: theme.card, borderColor: theme.border },
-              ]}
-            >
-              {results.map((item, idx) => {
-                const cityTitle = item.city || (item.description || item.display_name || "").split(",")[0].trim();
-                const subtitle = item.subtitle || (item.description || item.display_name || "").split(",").slice(1).join(",").trim();
-                return (
-                  <TouchableOpacity
-                    key={String(item.placeId || item.place_id || idx)}
-                    onPress={() => selectPlace(item)}
-                    style={[styles.resultItem, { borderBottomColor: theme.border }]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Select ${cityTitle}${subtitle ? `, ${subtitle}` : ""}`}
-                  >
-                    <Ionicons
-                      name="location-outline"
-                      size={18}
-                      color={activeAccent}
-                      style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.resultCity, { color: theme.text }]} numberOfLines={1}>
-                        {cityTitle}
-                      </Text>
-                      {subtitle ? (
-                        <Text style={[styles.resultSubtitle, { color: theme.subtext }]} numberOfLines={1}>
-                          {subtitle}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-              {fromQuery.trim().length >= 2 ? (
-                <TouchableOpacity
-                  onPress={() =>
-                    selectPlace({
-                      city: fromQuery.trim(),
-                      subtitle: "",
-                      description: fromQuery.trim(),
-                    })
-                  }
-                  style={[styles.resultItem, { borderBottomWidth: 0 }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`More options: use ${fromQuery.trim()}`}
-                >
-                  <Ionicons name="search-outline" size={16} color={theme.subtext} style={{ marginRight: 10 }} />
-                  <Text style={[styles.resultSubtitle, { color: theme.subtext, flex: 1 }]} numberOfLines={1}>
-                    More options: Use &ldquo;{fromQuery.trim()}&rdquo;
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
-            </View>
+            <CityDropdown results={results} queryText={fromQuery} onSelect={selectPlace} theme={theme} activeAccent={activeAccent} />
           )}
 
           {/* CONNECTOR LINE & SWAP BUTTON */}
@@ -578,6 +584,11 @@ export default function SearchPlace() {
               />
             </View>
           </View>
+
+          {/* DESTINATION GOOGLE-STYLE AUTOCOMPLETE DROPDOWN */}
+          {activeField === "to" && results.length > 0 && (
+            <CityDropdown results={results} queryText={toQuery} onSelect={selectPlace} theme={theme} activeAccent={activeAccent} />
+          )}
 
           {/* MULTI-CITY STOPS */}
           {extraCities.length > 0 && (
@@ -653,8 +664,8 @@ export default function SearchPlace() {
           )}
         </View>
 
-        {/* SEARCH SUGGESTIONS LIST (rendered directly inside ScrollView — no nested FlatList) */}
-        {activeField !== "from" && results.length > 0 && (
+        {/* EXTRA CITY SEARCH SUGGESTIONS LIST */}
+        {activeField === "extra" && results.length > 0 && (
           <View
             style={[
               styles.resultsBox,
