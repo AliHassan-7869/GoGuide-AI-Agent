@@ -28,7 +28,7 @@ from typing import Any
 logger = logging.getLogger("goguide.entitlements")
 
 FREE_GUEST_LIMIT = 2
-FREE_SIGNED_IN_LIMIT = 10
+FREE_SIGNED_IN_LIMIT = 8
 FREE_MIN_DAYS = 3
 FREE_MAX_DAYS = 5
 FREE_MAX_CITIES = 1
@@ -368,13 +368,13 @@ class EntitlementsStore:
 
             if ent["is_anonymous"]:
                 reason = "guest_limit_reached"
-                detail = "You've used your 2 free guest trips. Sign in to unlock 8 more free trips!"
+                detail = "You've used your 2 free guest trips. Sign in to unlock 6 more free trips!"
             elif ent.get("verification_required"):
                 reason = "email_verification_required"
-                detail = "Please verify your email address to unlock 8 more free trips!"
+                detail = "Please verify your email address to unlock 6 more free trips!"
             else:
                 reason = "free_limit_reached"
-                detail = "You've used all 10 free trips. Upgrade to GoGuide Pro for unlimited itineraries!"
+                detail = "You've used all 8 free trips. Upgrade to GoGuide Pro for unlimited itineraries!"
 
             raise QuotaExceededError({
                 "error_code": "QUOTA_EXCEEDED",

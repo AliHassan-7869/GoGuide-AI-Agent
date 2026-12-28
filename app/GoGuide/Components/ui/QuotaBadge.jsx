@@ -5,7 +5,7 @@ import { Palette, Radius, Spacing, Typography, useTheme } from "../constants/the
 import { TouchableOpacity } from "./Touchable";
 
 /**
- * Compact quota status pill ("2 of 2 guest trips left", "7 of 10 free trips left", or "Pro Unlimited").
+ * Compact quota status pill ("2 of 2 guest trips left", "5 of 8 free trips left", or "Pro Unlimited").
  * Tapping opens Account Link Modal (guest) or Paywall (free/upgrade).
  */
 export default function QuotaBadge({ entitlements, onPress, style }) {
@@ -14,7 +14,7 @@ export default function QuotaBadge({ entitlements, onPress, style }) {
 
   const isPro = Boolean(entitlements.is_pro_active);
   const isAnon = Boolean(entitlements.is_anonymous);
-  const limit = Number(entitlements.free_trips_limit || (isAnon ? 2 : 10));
+  const limit = Number(entitlements.free_trips_limit || (isAnon ? 2 : 8));
   const remaining = Math.max(0, Number(entitlements.remaining_free_trips ?? limit - (entitlements.trips_used || 0)));
   const pack = Math.max(0, Number(entitlements.pack_credits || 0));
 
@@ -37,7 +37,7 @@ export default function QuotaBadge({ entitlements, onPress, style }) {
     icon = "ticket-outline";
     accent = Palette.success;
   } else {
-    label = isAnon ? "Unlock 8 more free trips" : "Upgrade to Pro";
+    label = isAnon ? "Unlock 6 more free trips" : "Upgrade to Pro";
     icon = "lock-open-outline";
     accent = Palette.purple;
   }

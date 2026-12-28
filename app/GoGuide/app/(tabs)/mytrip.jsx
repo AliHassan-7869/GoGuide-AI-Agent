@@ -274,8 +274,9 @@ export default function MyTrip() {
         const list = JSON.parse(raw);
         const found = Array.isArray(list) && list.some(
           (t) =>
-            (activeTripId && (String(t.id) === String(activeTripId) || String(t?.tripData?.id) === String(activeTripId))) ||
-            (plan?.destination && (t.destination === plan.destination || t.aiTripPlan?.destination === plan.destination))
+            (t?.status === "saved" || (!t?.isDraft && t?.status !== "draft")) &&
+            ((activeTripId && (String(t.id) === String(activeTripId) || String(t?.tripData?.id) === String(activeTripId))) ||
+              (plan?.destination && (t.destination === plan.destination || t.aiTripPlan?.destination === plan.destination)))
         );
         setIsSavedToTripsLocal(Boolean(found));
       } catch {
@@ -303,18 +304,30 @@ export default function MyTrip() {
       const destTitle =
         plan?.destination || tripData?.destination || tripData?.toLocation?.name || "Trip";
       const destNorm = String(destTitle).toLowerCase().trim();
-      const createdAtIso = new Date().toISOString();
+      const nowMs = new Date().getTime();
+      const createdAtMs = typeof tripData?.createdAt === "number" ? tripData.createdAt : nowMs;
+      const savedTripPayload = {
+        ...tripData,
+        id: finalTripId,
+        aiTripPlan: plan,
+        status: "saved",
+        isDraft: false,
+        createdAt: createdAtMs,
+        expiresAt: null,
+      };
 
       // Save to Firestore first (if signed in) so local & cloud share the exact same ID
       if (user?.email) {
         try {
           const docRef = await addDoc(collection(db, "UserTrips"), {
             userEmail: user.email,
-            tripData: { ...tripData, aiTripPlan: plan },
-            createdAt: createdAtIso,
+            tripData: savedTripPayload,
+            createdAt: new Date(createdAtMs).toISOString(),
+            updatedAt: new Date(nowMs).toISOString(),
           });
           if (docRef?.id) {
             finalTripId = docRef.id;
+            savedTripPayload.id = finalTripId;
           }
         } catch {}
       }
@@ -323,10 +336,16 @@ export default function MyTrip() {
         id: finalTripId,
         userEmail: email,
         destination: destTitle,
-        tripData: { ...tripData, id: finalTripId, aiTripPlan: plan },
+        tripData: savedTripPayload,
         aiTripPlan: plan,
-        createdAt: createdAtIso,
+        status: "saved",
+        isDraft: false,
+        createdAt: createdAtMs,
+        expiresAt: null,
       };
+
+      setTripData?.(savedTripPayload);
+      AsyncStorage.setItem("@goguide_cached_trip", JSON.stringify(record)).catch(() => {});
 
       const raw = await AsyncStorage.getItem("@goguide_user_trips");
       const list = raw ? JSON.parse(raw) : [];

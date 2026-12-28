@@ -117,7 +117,7 @@ export default function PaywallScreen() {
       : params?.reason === "free_cities_limit"
       ? "Free plans support 1 city. Upgrade to Pro for multi-city routes."
       : params?.reason === "free_limit_reached"
-      ? "You've used all 10 free AI trips. Upgrade to keep planning without limits!"
+      ? "You've used all 8 free AI trips. Upgrade to keep planning without limits!"
       : null;
 
   return (

@@ -740,7 +740,7 @@ export default function Profile() {
           </View>
         </View>
 
-        {/* Guests: sign in / link account to unlock +8 free trips and sync across devices */}
+        {/* Guests: sign in / link account to unlock +6 free trips and sync across devices */}
         {isGuest ? (
           <TouchableOpacity
             style={[styles.guestCard, { backgroundColor: theme.card, borderColor: Colors.PRIMARY }]}
@@ -752,7 +752,7 @@ export default function Profile() {
               }
             }}
             accessibilityRole="button"
-            accessibilityLabel="Sign in or link account to claim 8 more free trips and save your trips"
+            accessibilityLabel="Sign in or link account to claim 6 more free trips and save your trips"
             activeOpacity={0.8}
           >
             <View style={[styles.menuIconContainer, { backgroundColor: "rgba(10, 126, 164, 0.12)", borderColor: "rgba(10, 126, 164, 0.3)" }]}>
@@ -763,7 +763,7 @@ export default function Profile() {
                 Sign In / Link Account
               </Text>
               <Text style={[styles.menuSubtitle, { color: theme.subtext }]} maxFontSizeMultiplier={1.3}>
-                Claim +8 free trips &amp; keep trips, favourites and bookings synced
+                Claim +6 free trips &amp; keep trips, favourites and bookings synced
               </Text>
             </View>
             <Ionicons name="chevron-forward" size={18} color={theme.subtext} />
@@ -792,7 +792,7 @@ export default function Profile() {
                 </View>
               ) : null}
             </View>
-            <Text style={[styles.statLabel, { color: theme.text }]} maxFontSizeMultiplier={1.3}>Trips</Text>
+            <Text style={[styles.statLabel, { color: theme.text }]} maxFontSizeMultiplier={1.3}>My Trips</Text>
           </TouchableOpacity>
 
           <View style={[styles.statDivider, { backgroundColor: theme.border }]} />

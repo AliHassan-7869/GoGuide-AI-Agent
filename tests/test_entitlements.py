@@ -34,8 +34,8 @@ def test_sync_creates_guest_with_2_and_signed_in_with_10(client):
     assert r_user.status_code == 200
     d_user = r_user.json()["data"]
     assert d_user["is_anonymous"] is False
-    assert d_user["free_trips_limit"] == 10
-    assert d_user["remaining_free_trips"] == 10
+    assert d_user["free_trips_limit"] == 8
+    assert d_user["remaining_free_trips"] == 8
 
 
 def test_guest_quota_enforced_at_2_and_linking_upgrades_to_10_preserving_usage(client, app, monkeypatch, providers):
@@ -73,9 +73,9 @@ def test_guest_quota_enforced_at_2_and_linking_upgrades_to_10_preserving_usage(c
     assert r_sync.status_code == 200
     ent = r_sync.json()["data"]
     assert ent["is_anonymous"] is False
-    assert ent["free_trips_limit"] == 10
+    assert ent["free_trips_limit"] == 8
     assert ent["trips_used"] == 2
-    assert ent["remaining_free_trips"] == 8
+    assert ent["remaining_free_trips"] == 6
 
     # Now 3rd trip succeeds!
     r3_after = client.post(
@@ -86,7 +86,7 @@ def test_guest_quota_enforced_at_2_and_linking_upgrades_to_10_preserving_usage(c
     assert r3_after.status_code == 200
     ent2 = client.get("/api/users/entitlements", headers={"Authorization": "Bearer linked-user-5"}).json()["data"]
     assert ent2["trips_used"] == 3
-    assert ent2["remaining_free_trips"] == 7
+    assert ent2["remaining_free_trips"] == 5
 
 
 def test_failed_generation_does_not_deduct_credit(client, providers):
@@ -240,9 +240,9 @@ def test_unverified_email_stays_at_2_trips_until_verified(client, app, monkeypat
     r_after = client.post("/api/users/sync", headers={"Authorization": "Bearer user-3-verified"})
     assert r_after.status_code == 200
     ent_after = r_after.json()["data"]
-    assert ent_after["free_trips_limit"] == 10
+    assert ent_after["free_trips_limit"] == 8
     assert ent_after["trips_used"] == 2
-    assert ent_after["remaining_free_trips"] == 8
+    assert ent_after["remaining_free_trips"] == 6
     assert ent_after["verification_required"] is False
 
 

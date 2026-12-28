@@ -78,7 +78,7 @@ export async function continueAsGuest() {
 
 /**
  * Link an anonymous guest account to Email/Password (preserving the same Firebase UID
- * so the backend upgrades `free_trips_limit` 2 -> 10 while keeping `trips_used`).
+ * so the backend upgrades `free_trips_limit` 2 -> 8 while keeping `trips_used`).
  * Handles `auth/credential-already-in-use` gracefully by signing into the existing account.
  */
 export async function linkAnonymousWithEmail({ email, password, fullName }) {
@@ -119,7 +119,7 @@ export async function linkAnonymousWithEmail({ email, password, fullName }) {
     }
   }
 
-  // Send verification email for newly linked email/password accounts so fake emails cannot claim +8 free trips
+  // Send verification email for newly linked email/password accounts so fake emails cannot claim +6 free trips
   let verificationSent = false;
   if (user && !user.emailVerified && typeof sendEmailVerification === "function") {
     try {
@@ -144,7 +144,7 @@ export async function linkAnonymousWithEmail({ email, password, fullName }) {
 
 /**
  * Reloads the current Firebase user after they click the inbox verification link,
- * refreshes their ID token, and re-syncs backend entitlements (unlocking 2 -> 10 free trips).
+ * refreshes their ID token, and re-syncs backend entitlements (unlocking 2 -> 8 free trips).
  */
 export async function refreshEmailVerificationAndSync() {
   const user = auth.currentUser;

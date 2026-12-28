@@ -497,3 +497,69 @@ export const fetchDestinationEssentials = async (destination) => {
     return buildFallbackDestinationEssentials(destination);
   }
 };
+
+/**
+ * City autocomplete via backend `/places/autocomplete` (Google Places + session token or Nominatim),
+ * falling back directly to Nominatim if the backend is unreachable.
+ */
+export const fetchPlacesAutocomplete = async (query, sessionToken = "", signal) => {
+  const clean = String(query || "").trim();
+  if (clean.length < 2) return [];
+
+  try {
+    const user = auth.currentUser || (await ensureUserAuth().catch(() => null));
+    if (user) {
+      const idToken = await user.getIdToken().catch(() => null);
+      if (idToken) {
+        const res = await fetch(
+          `${API_URL}/places/autocomplete?q=${encodeURIComponent(clean)}&session_token=${encodeURIComponent(sessionToken || "")}`,
+          {
+            method: "GET",
+            headers: { Authorization: `Bearer ${idToken}` },
+            signal,
+          }
+        );
+        if (res.ok) {
+          const payload = await res.json();
+          if (Array.isArray(payload?.suggestions) && payload.suggestions.length > 0) {
+            return payload.suggestions;
+          }
+        }
+      }
+    }
+  } catch (err) {
+    if (err?.name === "AbortError") throw err;
+  }
+
+  // Direct Nominatim fallback
+  const nomRes = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+      clean
+    )}&addressdetails=1&accept-language=en&limit=6`,
+    {
+      headers: { "User-Agent": "GoGuideApp/2.0" },
+      signal,
+    }
+  );
+  const nomData = await nomRes.json();
+  if (!Array.isArray(nomData)) return [];
+  return nomData.map((item) => {
+    const addr = item.address || {};
+    const display = String(item.display_name || "");
+    const city =
+      addr.city ||
+      addr.town ||
+      addr.village ||
+      addr.state ||
+      display.split(",")[0].trim();
+    const subtitle = [addr.state, addr.country].filter(Boolean).join(", ") || display.split(",").slice(1).join(",").trim();
+    return {
+      placeId: String(item.place_id || display),
+      city,
+      subtitle,
+      description: display || (subtitle ? `${city}, ${subtitle}` : city),
+      lat: item.lat,
+      lon: item.lon,
+    };
+  });
+};

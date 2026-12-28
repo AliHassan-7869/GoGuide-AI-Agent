@@ -170,31 +170,54 @@ export default function GenerateTrip() {
       }),
     };
 
+    const nowMs = Date.now();
+    const expiresAtMs = nowMs + 24 * 60 * 60 * 1000;
+    const createdTripId = "trip_" + nowMs;
+
     const completeTripData = {
       ...tripData,
+      id: createdTripId,
       aiTripPlan: enrichedPlan,
-      createdAt: new Date().toISOString(),
+      status: "draft",
+      isDraft: true,
+      createdAt: nowMs,
+      expiresAt: expiresAtMs,
     };
 
     setTripData(completeTripData);
 
     const user = auth.currentUser;
     const email = user?.email || userData?.email || "traveler@goguide.com";
-    const createdTripId = "trip_" + Date.now();
 
-    // Tarika A: Store as active draft preview ONLY (do not auto-save to My Trips or My Bookings)
+    // Auto-persist as a 24-hour recoverable draft in My Trips (idempotent on trips_used)
     try {
       const draftTripRecord = {
         id: createdTripId,
         userEmail: email,
+        destination: cleanDest,
         tripData: completeTripData,
         ...completeTripData,
+        status: "draft",
         isDraft: true,
-        createdAt: new Date().toISOString(),
+        createdAt: nowMs,
+        expiresAt: expiresAtMs,
       };
-      // Cache as active current trip so /trip can display it immediately
+      // Cache as active current trip so /mytrip can display it immediately
       await AsyncStorage.setItem("@goguide_cached_trip", JSON.stringify(draftTripRecord));
       await AsyncStorage.setItem("@goguide_active_draft", JSON.stringify(draftTripRecord));
+
+      // Persist draft into @goguide_user_trips so navigating away never loses it
+      const existingRaw = await AsyncStorage.getItem("@goguide_user_trips");
+      const existingList = existingRaw ? JSON.parse(existingRaw) : [];
+      const destNorm = String(cleanDest || "").toLowerCase().trim();
+      const filtered = (Array.isArray(existingList) ? existingList : []).filter((t) => {
+        if (Number(t?.expiresAt) > 0 && (t?.status === "draft" || t?.isDraft) && nowMs >= Number(t.expiresAt)) {
+          return false;
+        }
+        const tDest = String(t?.aiTripPlan?.destination || t?.destination || t?.toLocation?.name || "").toLowerCase().trim();
+        return t?.id !== createdTripId && (!destNorm || tDest !== destNorm || t?.status === "saved");
+      });
+      await AsyncStorage.setItem("@goguide_user_trips", JSON.stringify([draftTripRecord, ...filtered]));
     } catch (localErr) {
       console.warn("Could not cache draft trip:", localErr);
     }

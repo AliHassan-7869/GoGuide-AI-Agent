@@ -14,7 +14,7 @@ import ScreenHeader from "../Components/ui/ScreenHeader";
 import { SkeletonCard } from "../Components/ui/Skeleton";
 import { TouchableOpacity } from "../Components/ui/Touchable";
 import { tapHaptic } from "../Components/utils/haptics";
-import { deleteSavedTrip, getTripDestination, loadSavedTrips, toOpenableTrip } from "../Components/utils/SavedTrips";
+import { deleteSavedTrip, getDraftExpiryMessage, getTripDestination, isTripDraft, loadSavedTrips, toOpenableTrip } from "../Components/utils/SavedTrips";
 import { CreateTripContext } from "../context/CreateTripContext";
 
 /** Saved trips as their own page (opened from Profile), styled like My Bookings. */
@@ -100,7 +100,7 @@ export default function MyTripsScreen() {
           <EmptyState
             icon="airplane-outline"
             title="No saved trips yet"
-            text="Plan a trip and tap Save to Trips. It will appear here."
+            text="Plan a trip and tap Save to My Trips. It will appear here."
             actionLabel="Plan My Trip"
             onAction={() => router.push("/create-trip/search-place")}
           />
@@ -112,6 +112,8 @@ export default function MyTripsScreen() {
             const duration = plan?.duration || (days ? `${days} Days` : null);
             const budget = String(plan?.budget || trip?.budget || "").replace(/^Custom:\s*/, "") || null;
             const created = trip?.createdAt ? new Date(trip.createdAt) : null;
+            const draft = isTripDraft(trip);
+            const draftNotice = draft ? getDraftExpiryMessage(trip) : null;
             const photo = trip?.toLocationImage || trip?.locationInfo?.photoRef || getDestinationImage(dest);
             return (
               <FadeInView key={trip.id || idx} index={idx}>
@@ -150,7 +152,14 @@ export default function MyTripsScreen() {
                         </View>
                       ) : null}
                     </View>
-                    {created && !isNaN(created) ? (
+                    {draftNotice ? (
+                      <View style={[styles.draftBadge, { backgroundColor: theme.isDark ? "rgba(245, 158, 11, 0.16)" : "rgba(245, 158, 11, 0.12)", borderColor: Palette.warning }]}>
+                        <Ionicons name="time-outline" size={14} color={Palette.warning} />
+                        <Text style={[styles.draftBadgeText, { color: Palette.warning }]}>
+                          {draftNotice}
+                        </Text>
+                      </View>
+                    ) : created && !isNaN(created) ? (
                       <Text style={[styles.saved, { color: theme.subtext }]}>
                         Saved {created.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
                       </Text>
@@ -209,6 +218,17 @@ const styles = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.pill, maxWidth: "100%" },
   pillText: { fontSize: Typography.sizeSm, fontFamily: Typography.fontMedium },
   saved: { fontSize: Typography.sizeSm, fontFamily: Typography.fontRegular },
+  draftBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    marginTop: 2,
+  },
+  draftBadgeText: { flex: 1, fontSize: Typography.sizeSm, fontFamily: Typography.fontMedium },
   openBtn: {
     marginTop: Spacing.sm,
     minHeight: 46,

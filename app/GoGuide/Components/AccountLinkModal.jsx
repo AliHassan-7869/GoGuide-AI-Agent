@@ -13,9 +13,9 @@ import {
 } from "./utils/AccountLinkingService";
 
 /**
- * Shown when an anonymous guest hits their 2-trip limit (or taps "Unlock 8 More Free Trips").
+ * Shown when an anonymous guest hits their 2-trip limit (or taps "Unlock 6 More Free Trips").
  * Links the anonymous Firebase UID via `linkWithCredential()` and requires email verification
- * before upgrading `free_trips_limit` 2 -> 10 so fake/disposable emails cannot farm free trips.
+ * before upgrading `free_trips_limit` 2 -> 8 so fake/disposable emails cannot farm free trips.
  */
 export default function AccountLinkModal({ visible, onClose, onLinked, tripsUsed = 2 }) {
   const theme = useTheme();
@@ -64,7 +64,7 @@ export default function AccountLinkModal({ visible, onClose, onLinked, tripsUsed
         password,
         fullName,
       });
-      if (needsEmailVerification && (entitlements?.free_trips_limit ?? 2) < 10) {
+      if (needsEmailVerification && (entitlements?.free_trips_limit ?? 2) < 8) {
         setPendingEmail(email.trim());
         setAwaitingVerification(true);
         setInfo("Verification link sent! Open your inbox, tap the link, then tap 'I've Verified My Email'.");
@@ -137,7 +137,7 @@ export default function AccountLinkModal({ visible, onClose, onLinked, tripsUsed
             <View style={[styles.badge, { backgroundColor: theme.badgeBg }]}>
               <Ionicons name={awaitingVerification ? "mail-outline" : "gift-outline"} size={16} color={theme.primary} />
               <Text style={[styles.badgeText, { color: theme.primary }]} maxFontSizeMultiplier={1.3}>
-                {awaitingVerification ? "VERIFY EMAIL" : "+8 FREE TRIPS"}
+                {awaitingVerification ? "VERIFY EMAIL" : "+6 FREE TRIPS"}
               </Text>
             </View>
             <TouchableOpacity
@@ -152,12 +152,12 @@ export default function AccountLinkModal({ visible, onClose, onLinked, tripsUsed
 
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <Text style={[styles.title, { color: theme.text }]} maxFontSizeMultiplier={1.3}>
-              {awaitingVerification ? "Verify Your Email to Unlock +8 Trips" : "Unlock 8 More Free Trips"}
+              {awaitingVerification ? "Verify Your Email to Unlock +6 Trips" : "Unlock 6 More Free Trips"}
             </Text>
             <Text style={[styles.subtitle, { color: theme.subtext }]} maxFontSizeMultiplier={1.3}>
               {awaitingVerification
-                ? `We sent a verification link to ${pendingEmail || "your email"}. Verify your real inbox to unlock 10 total free AI itineraries.`
-                : `You have used ${tripsUsed} of 2 guest trips. Link and verify a real email account to keep your saved trips and unlock 10 total free AI itineraries.`}
+                ? `We sent a verification link to ${pendingEmail || "your email"}. Verify your real inbox to unlock 8 total free AI itineraries.`
+                : `You have used ${tripsUsed} of 2 guest trips. Link and verify a real email account to keep your saved trips and unlock 8 total free AI itineraries.`}
             </Text>
 
             {info ? (

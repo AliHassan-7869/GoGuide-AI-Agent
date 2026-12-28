@@ -14,6 +14,10 @@ import { CreateTripContext } from "../../context/CreateTripContext";
 
 import { TouchableOpacity } from "../../Components/ui/Touchable";
 import { goBack } from "../../Components/utils/navigation";
+import { fetchPlacesAutocomplete } from "../../Configs/AiModel";
+
+const makeSessionToken = () =>
+  `gg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 const POPULAR_DESTINATIONS = [
   {
     name: "Tokyo",
@@ -111,6 +115,8 @@ export default function SearchPlace() {
     } catch {}
   };
 
+  const sessionTokenRef = useRef(makeSessionToken());
+
   const searchPlace = (text, type) => {
     if (type === "from") {
       setFromQuery(text);
@@ -129,7 +135,7 @@ export default function SearchPlace() {
     } catch {}
 
     timeoutRef.current = setTimeout(async () => {
-      if (text.trim().length < 3) {
+      if (text.trim().length < 2) {
         setResults([]);
         return;
       }
@@ -138,48 +144,45 @@ export default function SearchPlace() {
       searchAbortRef.current = controller;
 
       try {
-        const response = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
-            text.trim()
-          )}&addressdetails=1&accept-language=en&limit=6`,
-          {
-            headers: {
-              "User-Agent": "GoGuideApp/2.0",
-            },
-            signal: controller.signal,
-          }
+        const suggestions = await fetchPlacesAutocomplete(
+          text.trim(),
+          sessionTokenRef.current,
+          controller.signal
         );
-        const data = await response.json();
-        setResults(Array.isArray(data) ? data : []);
+        setResults(Array.isArray(suggestions) ? suggestions : []);
       } catch (error) {
         if (error?.name !== "AbortError") {
           __DEV__ && console.log("Search error:", error);
         }
       }
-    }, 450);
+    }, 280);
   };
 
   const selectPlace = (item) => {
     triggerHaptic();
+    const label = item.description || item.display_name || [item.city, item.subtitle].filter(Boolean).join(", ");
+    const lat = parseFloat(item.lat);
+    const lng = parseFloat(item.lon);
     const place = {
-      name: item.display_name,
-      coordinates: {
-        lat: parseFloat(item.lat),
-        lng: parseFloat(item.lon),
-      },
+      name: label,
+      placeId: item.placeId || item.place_id || "",
+      coordinates:
+        Number.isFinite(lat) && Number.isFinite(lng)
+          ? { lat, lng }
+          : undefined,
     };
 
     if (activeField === "from") {
-      setFromQuery(item.display_name);
+      setFromQuery(label);
       setTripData((prev) => ({
         ...prev,
         fromLocation: place,
       }));
     } else if (activeField === "extra") {
-      addExtraCity(item.display_name);
+      addExtraCity(label);
     } else {
-      setToQuery(item.display_name);
-      const destinationImage = getDestinationImage(item.display_name);
+      setToQuery(label);
+      const destinationImage = getDestinationImage(label);
       setTripData((prev) => ({
         ...prev,
         toLocation: place,
@@ -187,6 +190,7 @@ export default function SearchPlace() {
       }));
     }
 
+    sessionTokenRef.current = makeSessionToken();
     setResults([]);
   };
 
@@ -481,6 +485,66 @@ export default function SearchPlace() {
             </TouchableOpacity>
           </View>
 
+          {/* DEPARTURE CITY GOOGLE-STYLE AUTOCOMPLETE DROPDOWN */}
+          {activeField === "from" && results.length > 0 && (
+            <View
+              style={[
+                styles.departureDropdown,
+                { backgroundColor: theme.card, borderColor: theme.border },
+              ]}
+            >
+              {results.map((item, idx) => {
+                const cityTitle = item.city || (item.description || item.display_name || "").split(",")[0].trim();
+                const subtitle = item.subtitle || (item.description || item.display_name || "").split(",").slice(1).join(",").trim();
+                return (
+                  <TouchableOpacity
+                    key={String(item.placeId || item.place_id || idx)}
+                    onPress={() => selectPlace(item)}
+                    style={[styles.resultItem, { borderBottomColor: theme.border }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Select ${cityTitle}${subtitle ? `, ${subtitle}` : ""}`}
+                  >
+                    <Ionicons
+                      name="location-outline"
+                      size={18}
+                      color={activeAccent}
+                      style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.resultCity, { color: theme.text }]} numberOfLines={1}>
+                        {cityTitle}
+                      </Text>
+                      {subtitle ? (
+                        <Text style={[styles.resultSubtitle, { color: theme.subtext }]} numberOfLines={1}>
+                          {subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+              {fromQuery.trim().length >= 2 ? (
+                <TouchableOpacity
+                  onPress={() =>
+                    selectPlace({
+                      city: fromQuery.trim(),
+                      subtitle: "",
+                      description: fromQuery.trim(),
+                    })
+                  }
+                  style={[styles.resultItem, { borderBottomWidth: 0 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`More options: use ${fromQuery.trim()}`}
+                >
+                  <Ionicons name="search-outline" size={16} color={theme.subtext} style={{ marginRight: 10 }} />
+                  <Text style={[styles.resultSubtitle, { color: theme.subtext, flex: 1 }]} numberOfLines={1}>
+                    More options: Use &ldquo;{fromQuery.trim()}&rdquo;
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          )}
+
           {/* CONNECTOR LINE & SWAP BUTTON */}
           <View style={styles.connectorRow}>
             <View style={[styles.verticalDashedLine, { backgroundColor: theme.border }]} />
@@ -590,30 +654,41 @@ export default function SearchPlace() {
         </View>
 
         {/* SEARCH SUGGESTIONS LIST (rendered directly inside ScrollView — no nested FlatList) */}
-        {results.length > 0 && (
+        {activeField !== "from" && results.length > 0 && (
           <View
             style={[
               styles.resultsBox,
               { backgroundColor: theme.card, borderColor: theme.border },
             ]}
           >
-            {results.map((item) => (
-              <TouchableOpacity
-                key={String(item.place_id)}
-                onPress={() => selectPlace(item)}
-                style={[styles.resultItem, { borderBottomColor: theme.border }]}
-              >
-                <Ionicons
-                  name="location-outline"
-                  size={18}
-                  color={activeAccent}
-                  style={{ marginRight: 10 }}
-                />
-                <Text style={[styles.resultText, { color: theme.text }]} numberOfLines={2}>
-                  {item.display_name}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {results.map((item, idx) => {
+              const cityTitle = item.city || (item.description || item.display_name || "").split(",")[0].trim();
+              const subtitle = item.subtitle || (item.description || item.display_name || "").split(",").slice(1).join(",").trim();
+              return (
+                <TouchableOpacity
+                  key={String(item.placeId || item.place_id || idx)}
+                  onPress={() => selectPlace(item)}
+                  style={[styles.resultItem, { borderBottomColor: theme.border }]}
+                >
+                  <Ionicons
+                    name="location-outline"
+                    size={18}
+                    color={activeAccent}
+                    style={{ marginRight: 10 }}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.resultCity, { color: theme.text }]} numberOfLines={1}>
+                      {cityTitle}
+                    </Text>
+                    {subtitle ? (
+                      <Text style={[styles.resultSubtitle, { color: theme.subtext }]} numberOfLines={1}>
+                        {subtitle}
+                      </Text>
+                    ) : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         )}
 
@@ -788,8 +863,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginLeft: 14,
   },
+  departureDropdown: {
+    borderRadius: 14,
+    borderWidth: 1,
+    marginTop: 8,
+    marginBottom: 4,
+    overflow: "hidden",
+    zIndex: 20,
+    elevation: 4,
+  },
   resultsBox: {
-    maxHeight: 180,
+    maxHeight: 220,
     borderRadius: 16,
     borderWidth: 1,
     marginTop: 10,
@@ -799,8 +883,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  resultCity: {
+    fontSize: 14,
+    fontFamily: "Outfit-Bold",
+  },
+  resultSubtitle: {
+    fontSize: 12,
+    fontFamily: "Outfit-Regular",
+    marginTop: 1,
   },
   resultText: {
     fontSize: 13,

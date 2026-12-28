@@ -447,9 +447,9 @@ export default function AiAssistant() {
                   style={[styles.promptCard, { backgroundColor: theme.card, borderColor: theme.border }]}
                 >
                   <View style={styles.promptIcon}>
-                    <Ionicons name={card.icon} size={20} color={AI_ACCENT} />
+                    <Ionicons name={card.icon} size={14} color={AI_ACCENT} />
                   </View>
-                  <Text style={[styles.promptTitle, { color: theme.text }]} maxFontSizeMultiplier={1.3}>
+                  <Text style={[styles.promptTitle, { color: theme.text }]} numberOfLines={2} maxFontSizeMultiplier={1.2}>
                     {card.title}
                   </Text>
                 </TouchableOpacity>
@@ -706,27 +706,29 @@ const styles = StyleSheet.create({
   },
   planCtaText: { color: Palette.white, fontSize: Typography.sizeMd, fontFamily: Typography.fontBold },
   messageTime: { fontSize: Typography.sizeSm, marginTop: 6, fontFamily: Typography.fontRegular },
-  welcomeWrap: { marginTop: Spacing.lg },
-  welcomeTitle: { fontSize: Typography.sizeBase, fontFamily: Typography.fontBold, marginBottom: Spacing.md },
-  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.md },
-  promptCardCell: { flexGrow: 1, flexBasis: "45%" },
+  welcomeWrap: { marginTop: Spacing.sm },
+  welcomeTitle: { fontSize: Typography.sizeMd, fontFamily: Typography.fontBold, marginBottom: Spacing.sm },
+  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.sm },
+  promptCardCell: { flexGrow: 1, flexBasis: "47%" },
   promptCard: {
-    minHeight: 84,
-    padding: Spacing.md,
-    borderRadius: Radius.card,
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: 46,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: Radius.lg,
     borderWidth: 1,
-    gap: Spacing.sm,
-    justifyContent: "space-between",
+    gap: 8,
   },
   promptIcon: {
-    width: 36,
-    height: 36,
+    width: 26,
+    height: 26,
     borderRadius: Radius.full,
     backgroundColor: "rgba(124, 58, 237, 0.12)",
     alignItems: "center",
     justifyContent: "center",
   },
-  promptTitle: { fontSize: Typography.sizeMd, fontFamily: Typography.fontMedium },
+  promptTitle: { flex: 1, fontSize: Typography.sizeSm, fontFamily: Typography.fontMedium, lineHeight: 16 },
   inputContainer: {
     flexDirection: "row",
     alignItems: "flex-end",

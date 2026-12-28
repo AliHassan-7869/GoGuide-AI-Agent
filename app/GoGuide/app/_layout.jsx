@@ -1,5 +1,6 @@
 import { useFonts } from "expo-font";
 import { Stack, usePathname } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { View, Platform, StyleSheet, useWindowDimensions, LogBox } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -21,6 +22,7 @@ if (!__DEV__) {
 installAndroidTextDefaults();
 installWebAlert();
 installErrorTelemetry();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function AppContent() {
   const { width } = useWindowDimensions();
@@ -126,6 +128,12 @@ export default function RootLayout() {
     "Outfit-Bold": require("../assets/fonts/Outfit-Bold.ttf"),
     "Outfit-Medium": require("../assets/fonts/Outfit-Medium.ttf"),
   });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError || Platform.OS === "web") {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded, fontError]);
 
   // On Web, Google Fonts Outfit is injected via +html.jsx; never block web with an empty screen
   if (!fontsLoaded && !fontError && Platform.OS !== "web") return <View />;

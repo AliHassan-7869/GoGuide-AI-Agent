@@ -12,6 +12,35 @@ import { auth, db } from "../../Configs/FirebaseConfig";
 
 const LOCAL_KEY = "@goguide_user_trips";
 const LEGACY_LOCAL_KEY = "@goguide_local_trips";
+export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+
+export function isTripDraft(trip) {
+  if (!trip) return false;
+  const status = trip.status || trip?.tripData?.status;
+  if (status === "saved") return false;
+  if (status === "draft") return true;
+  return Boolean(trip.isDraft || trip?.tripData?.isDraft);
+}
+
+export function isDraftExpired(trip, now = Date.now()) {
+  if (!isTripDraft(trip)) return false;
+  const exp = Number(trip?.expiresAt ?? trip?.tripData?.expiresAt);
+  return Number.isFinite(exp) && exp > 0 && now >= exp;
+}
+
+export function getDraftExpiryMessage(trip, now = Date.now()) {
+  if (!isTripDraft(trip)) return null;
+  const exp = Number(trip?.expiresAt ?? trip?.tripData?.expiresAt);
+  if (!Number.isFinite(exp) || exp <= 0) {
+    return "Unsaved Draft — expires in 24 hours. Save to keep permanently.";
+  }
+  const remainingMs = Math.max(0, exp - now);
+  const hours = Math.ceil(remainingMs / (60 * 60 * 1000));
+  if (hours <= 1) {
+    return "Unsaved Draft — expires in < 1 hour. Save to keep permanently.";
+  }
+  return `Unsaved Draft — expires in ${hours} hours. Save to keep permanently.`;
+}
 
 export function getTripDestination(trip) {
   return (
@@ -62,7 +91,18 @@ export async function loadSavedTrips() {
   const seenIds = new Set();
   const seenDests = new Set();
   const merged = [];
+  const expiredRemoteIds = [];
+  const now = Date.now();
+  let hadExpiredLocal = false;
+
   [...remoteTrips, ...localTrips].forEach((t) => {
+    if (isDraftExpired(t, now)) {
+      hadExpiredLocal = true;
+      if (t?.id && !String(t.id).startsWith("trip_")) {
+        expiredRemoteIds.push(String(t.id));
+      }
+      return;
+    }
     const dest = norm(getTripDestination(t));
     if (!dest) return;
     const id = t?.id ? String(t.id) : "";
@@ -72,11 +112,21 @@ export async function loadSavedTrips() {
     merged.push(t);
   });
 
-  merged.sort((a, b) => String(b?.createdAt || "").localeCompare(String(a?.createdAt || "")));
+  const toEpoch = (v) => {
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    const parsed = Date.parse(String(v || ""));
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  merged.sort((a, b) => toEpoch(b?.createdAt) - toEpoch(a?.createdAt));
 
-  // Self-heal duplicates on the device
-  if (localTrips.length > merged.length) {
+  // Self-heal duplicates & purge expired drafts on the device and cloud
+  if (hadExpiredLocal || localTrips.length > merged.length) {
     AsyncStorage.setItem(LOCAL_KEY, JSON.stringify(merged)).catch(() => {});
+  }
+  if (auth.currentUser?.email && expiredRemoteIds.length > 0) {
+    expiredRemoteIds.forEach((docId) => {
+      deleteDoc(doc(db, "UserTrips", docId)).catch(() => {});
+    });
   }
   return merged;
 }

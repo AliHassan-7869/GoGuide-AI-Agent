@@ -303,7 +303,7 @@ DISPOSABLE_EMAIL_DOMAINS = frozenset({
 def _claims_entitlement_flags(claims: dict) -> tuple[bool, bool]:
     """Return (is_anonymous, email_verified_for_bonus).
     - Anonymous users get 2 trips.
-    - Email/password users only unlock the +8 free trips bonus once `email_verified` is True
+    - Email/password users only unlock the +6 free trips bonus once `email_verified` is True
       and their domain is not a known disposable/throwaway provider.
     """
     provider = (claims.get("firebase") or {}).get("sign_in_provider") or ""
@@ -1250,6 +1250,154 @@ def destination_info(destination: str, client_id: str = Depends(require_client))
         }
     }
 
+def _redis_cache_get(key: str) -> str | None:
+    """Fetch a cached string value from Upstash Redis if configured, else None."""
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN):
+        return None
+    try:
+        resp = requests.post(
+            f"{UPSTASH_REDIS_REST_URL}/pipeline",
+            headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
+            json=[["GET", key]],
+            timeout=2,
+        )
+        resp.raise_for_status()
+        return resp.json()[0].get("result")
+    except Exception:
+        return None
+
+
+def _redis_cache_set(key: str, value: str, ttl: int = _DAY) -> None:
+    """Store a cached string value in Upstash Redis with TTL, ignoring errors."""
+    if not (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN):
+        return
+    try:
+        requests.post(
+            f"{UPSTASH_REDIS_REST_URL}/pipeline",
+            headers={"Authorization": f"Bearer {UPSTASH_REDIS_REST_TOKEN}"},
+            json=[["SET", key, value, "EX", ttl]],
+            timeout=2,
+        )
+    except Exception:
+        pass
+
+
+# -------------------- GET /places/autocomplete --------------------
+@app.get("/places/autocomplete")
+def places_autocomplete(
+    request: Request,
+    q: str = "",
+    session_token: str = "",
+    client_id: str = Depends(require_client),
+):
+    """City autocomplete via Google Places API (with session token & Redis cache) or Nominatim fallback."""
+    check_rate_limit(f"places:{client_id}", limit=120, window=3600)
+    check_ip_rate_limit(request, bucket="places_ip", limit=180)
+
+    clean_q = sanitize_input(q, 100)
+    if len(clean_q) < 2:
+        return {"status": "success", "source": "none", "suggestions": []}
+
+    cache_k = f"places:ac:{clean_q.lower()}"
+    cached_raw = _redis_cache_get(cache_k)
+    if cached_raw:
+        try:
+            cached = json.loads(cached_raw)
+            if isinstance(cached, list):
+                return {"status": "success", "source": "cache", "suggestions": cached}
+        except Exception:
+            pass
+
+    google_key = os.getenv("GOOGLE_PLACES_API_KEY", "").strip()
+    if google_key:
+        try:
+            params = {
+                "input": clean_q,
+                "types": "(cities)",
+                "key": google_key,
+            }
+            clean_token = sanitize_input(session_token, 128)
+            if clean_token:
+                params["sessiontoken"] = clean_token
+            resp = requests.get(
+                "https://maps.googleapis.com/maps/api/place/autocomplete/json",
+                params=params,
+                timeout=4,
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+            if payload.get("status") == "OK":
+                suggestions = []
+                for p in (payload.get("predictions") or [])[:6]:
+                    fmt = p.get("structured_formatting") or {}
+                    desc = p.get("description") or ""
+                    city = fmt.get("main_text") or desc.split(",")[0].strip()
+                    subtitle = fmt.get("secondary_text") or ", ".join(desc.split(",")[1:]).strip()
+                    if city:
+                        suggestions.append({
+                            "placeId": p.get("place_id") or "",
+                            "city": city,
+                            "subtitle": subtitle,
+                            "description": desc or (f"{city}, {subtitle}" if subtitle else city),
+                        })
+                if suggestions:
+                    _redis_cache_set(cache_k, json.dumps(suggestions), ttl=_DAY)
+                    return {"status": "success", "source": "google_places", "suggestions": suggestions}
+        except Exception as exc:
+            logger.warning("Google Places autocomplete failed, falling back to Nominatim: %s", type(exc).__name__)
+
+    # Nominatim fallback when GOOGLE_PLACES_API_KEY is unset or Google Places is unavailable
+    try:
+        nom_resp = requests.get(
+            "https://nominatim.openstreetmap.org/search",
+            params={
+                "q": clean_q,
+                "format": "jsonv2",
+                "addressdetails": 1,
+                "limit": 6,
+            },
+            headers={"User-Agent": "GoGuide/1.0 (travel-planner)"},
+            timeout=4,
+        )
+        nom_resp.raise_for_status()
+        items = nom_resp.json() or []
+        suggestions = []
+        seen = set()
+        for item in items:
+            addr = item.get("address") or {}
+            display = item.get("display_name") or ""
+            city = (
+                addr.get("city")
+                or addr.get("town")
+                or addr.get("village")
+                or addr.get("municipality")
+                or addr.get("state")
+                or item.get("name")
+                or display.split(",")[0].strip()
+            )
+            subtitle = ", ".join(part for part in [addr.get("state"), addr.get("country")] if part)
+            if not city:
+                continue
+            dedup_key = (city.lower(), subtitle.lower())
+            if dedup_key in seen:
+                continue
+            seen.add(dedup_key)
+            suggestions.append({
+                "placeId": str(item.get("place_id") or ""),
+                "city": city,
+                "subtitle": subtitle,
+                "description": f"{city}, {subtitle}" if subtitle else city,
+                "lat": item.get("lat"),
+                "lon": item.get("lon"),
+            })
+        if suggestions:
+            _redis_cache_set(cache_k, json.dumps(suggestions), ttl=_DAY)
+        return {"status": "success", "source": "nominatim", "suggestions": suggestions}
+    except Exception as exc:
+        logger.warning("Nominatim autocomplete fallback failed: %s", type(exc).__name__)
+        return {"status": "success", "source": "fallback", "suggestions": []}
+
+
 # -------------------- POST /chat (AI Travel Copilot) --------------------
 @app.post("/chat")
 def chat(request: ChatRequest, client_id: str = Depends(require_client)):
@@ -1490,7 +1638,7 @@ def _require_bearer_identity(request: Request, authorization: str | None) -> tup
 
 @app.post("/api/users/sync")
 def sync_user_entitlements(request: Request, authorization: str | None = Header(default=None)):
-    """Create entitlement record if new, or upgrade anonymous -> verified signed-in (2 -> 10 trips, preserving usage)."""
+    """Create entitlement record if new, or upgrade anonymous -> verified signed-in (2 -> 8 trips, preserving usage)."""
     uid, is_anon, email_verified = _require_bearer_identity(request, authorization)
     ent = entitlements_store.sync_user(uid, is_anon, email_verified=email_verified)
     return {"status": "success", "data": ent}
